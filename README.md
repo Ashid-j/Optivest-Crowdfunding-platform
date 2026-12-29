@@ -82,20 +82,17 @@ Open http://127.0.0.1:8000.
 
 A new database is empty, so do this once:
 
-1. Log in at http://127.0.0.1:8000/admin/ with the administrator you just created.
-2. Add an **Admin profile**. This is the login for Optivest's own admin pages, at `/cfpapp/adminlogin/`.
-3. Add at least one reward category and one equity category.
-4. Sign up as a founder and as a backer from the home page.
+1. Log in at http://127.0.0.1:8000/cfpapp/adminlogin/ with the administrator you just created. The same login also works on Django's own admin pages, at `/admin/`.
+2. Open **Categories**, and add at least one reward category and one equity category.
+3. Sign up as a founder and as a backer from the home page.
 
 Use made-up emails and passwords, because this version is for demonstration only.
 
 ## In progress
 
-- Moving all logins to Django's built-in authentication, with hashed passwords
-- Stricter access checks for each role
 - Funding rules for deadlines, approval and equity limits
 - Campaign editing, founder updates, progress bars and search
-- Automated tests, demo data and screenshots
+- More automated tests, demo data and screenshots
 
 ## Author
 

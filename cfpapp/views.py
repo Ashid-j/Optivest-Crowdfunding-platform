@@ -1,7 +1,12 @@
 from django.shortcuts import render,redirect
 from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from .decorators import admin_required, backer_required, founder_required
-from .models import AdminProfile, Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
+from .models import Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
 from django.db.models import Sum
 from django.shortcuts import redirect, get_object_or_404
 from decimal import Decimal, InvalidOperation
@@ -14,21 +19,18 @@ def index(request):
     return render(request, 'cfpapp/index.html')
 
 def adminlogin(request):
-    if request.method=="POST":
-        #fetch the form data
-        email=request.POST.get("email")
-        password=request.POST.get("password")
-
-        #check if input matches with row in AddminProfile table
-        try:
-            adminprofileobj=AdminProfile.objects.get(email=email,password=password)
-            request.session['adminemail']=email
-            request.session['adminpassword']=password
-            request.session['adminloggedin']=True
+    if request.method == "POST":
+        # authenticate() checks the password against the hashed one
+        user = authenticate(
+            request,
+            username=request.POST.get("email", "").strip(),
+            password=request.POST.get("password", ""),
+        )
+        if user is not None and user.is_staff:
+            login(request, user)
             return redirect("adminhome")
-        except AdminProfile.DoesNotExist:
-            messages.error(request,"Invalid email or password")
-    return render(request,'cfpapp/adminlogin.html')
+        messages.error(request, "Invalid login details")
+    return render(request, 'cfpapp/adminlogin.html')
 
 @admin_required
 def adminhome(request):
@@ -42,37 +44,36 @@ def adminhome(request):
     })
 
 def adminlogout(request):
-    #Clears the session data
-    request.session.flush()
+    logout(request)
     messages.success(request,"You have logged out, login again")
 
     #redirect to adminlogin page with a msg
     return redirect("adminlogin")
 
-def adminchangepassword(request):
-    # Check if user is logged in
-    if not request.session.get("adminloggedin"):  
-        return redirect("adminlogin")
-
+def _change_password(request, template, login_page):
+    """Shared by the admin, founder and backer change password pages."""
     if request.method == "POST":
-        # Get logged-in user's regno
-        email = request.session.get("adminemail")  
-        currentpassword = request.POST["currentpassword"]
-        newpassword = request.POST["newpassword"]
-        try:
-            adminobj = AdminProfile.objects.get(email=email)
-            # Verify current password without hashing
-            if currentpassword == request.session.get("adminpassword"): 
-                # Directly update new password
-                adminobj.password = newpassword  
-                adminobj.save()
-                messages.success(request, "Password changed successfully!")
-                return redirect("adminlogin")
+        user = request.user
+        newpassword = request.POST.get("newpassword", "")
+        if not user.check_password(request.POST.get("currentpassword", "")):
+            messages.error(request, "Current password is invalid.")
+        else:
+            try:
+                validate_password(newpassword, user)
+            except ValidationError as error:
+                for text in error.messages:
+                    messages.error(request, text)
             else:
-                messages.error(request, "Current password is invalid.")
-        except AdminProfile.DoesNotExist:
-            messages.error(request, "This admin  does not exist.")
-    return render(request, "cfpapp/adminchangepassword.html")
+                user.set_password(newpassword)
+                user.save()
+                logout(request)
+                messages.success(request, "Password changed successfully! Please log in again.")
+                return redirect(login_page)
+    return render(request, template)
+
+@admin_required
+def adminchangepassword(request):
+    return _change_password(request, "cfpapp/adminchangepassword.html", "adminlogin")
 
 
 @admin_required
@@ -235,82 +236,71 @@ def admincontributions(request):
 #Login AND logout view function for both the users
 def userlogin(request):
     if request.method == 'POST':
-        email = request.POST.get("email")
-        password = request.POST.get("password")
+        # authenticate() checks the password against the hashed one
+        user = authenticate(
+            request,
+            username=request.POST.get("email", "").strip().lower(),
+            password=request.POST.get("password", ""),
+        )
+        founder = Founder.objects.filter(user=user).first() if user else None
+        backer = Backer.objects.filter(user=user).first() if user else None
+        profile = founder or backer
 
-        # Check if email exists in Founder model
-        if Founder.objects.filter(email=email).exists():
-            founderobj = Founder.objects.get(email=email)
-            if founderobj.password == password:  # Use check_password if passwords are hashed
-                if founderobj.status == "Blocked":
-                    messages.error(request, "Your Founder account is blocked. Please contact the admin.")
-                    return redirect("userlogin")
-                else:
-                    request.session['founderemail'] = email
-                    request.session['founderpassword'] = password
-                    request.session['founderloggedin'] = True
-                    return redirect("founderhome")
-            else:
-                messages.error(request, "Invalid password for Founder")
-                return redirect("userlogin")
-
-        # Check if email exists in Backer model
-        elif Backer.objects.filter(email=email).exists():
-            backerobj = Backer.objects.get(email=email)
-            if backerobj.password == password:  # Use check_password if passwords are hashed
-                if backerobj.status == "Blocked":
-                    messages.error(request, "Your Backer account is blocked. Please contact the admin.")
-                    return redirect("userlogin")
-                else:
-                    request.session['backeremail'] = email
-                    request.session['backerpassword'] = password
-                    request.session['backerloggedin'] = True
-                    return redirect("backerhome")
-            else:
-                messages.error(request, "Invalid password for Backer")
-                return redirect("userlogin")
+        if profile is None:
+            messages.error(request, "Invalid email or password")
+        elif profile.status == "Blocked":
+            messages.error(request, "Your account is blocked. Please contact the admin.")
         else:
-            messages.error(request, "No account found with this email")
-            return redirect("userlogin")
+            login(request, user)
+            return redirect("founderhome" if founder else "backerhome")
+        return redirect("userlogin")
 
     return render(request, 'cfpapp/userlogin.html')
     
 def userlogout(request):
-    #Clears the session data
-    request.session.flush()
+    logout(request)
     messages.success(request,"You have logged out, login again")
 
-    #redirect to adminlogin page with a msg
+    #redirect to userlogin page with a msg
     return redirect("userlogin")
  
-# Sign-up view for Founder
-def foundersignup(request):
+def _sign_up(request, profile_model, template):
+    """Shared by the founder and backer sign-up pages."""
     if request.method == "POST":
-        #check for the form is filled or not
-        email=request.POST.get("email")
-        name=request.POST.get("name")
-        password=request.POST.get("password")
-        confirmpassword=request.POST.get("confirmpassword")
-        phno=request.POST.get("phno")
+        email = request.POST.get("email", "").strip().lower()
+        name = request.POST.get("name", "").strip()
+        password = request.POST.get("password", "")
+        phno = request.POST.get("phno", "").strip()
+        user = User(username=email, email=email, first_name=name)
 
-        #check for duplicate email signups, if the email already exist then print a msg
-        if Founder.objects.filter(email=email).exists():
+        if not (email and name and password and phno):
+            messages.error(request, "Please fill in every field.")
+        elif User.objects.filter(username=email).exists():
             messages.error(request, "Email already exists. Please use a different email.")
-        #Check entered passwoerd are matching or not
-        elif password != confirmpassword:
+        elif password != request.POST.get("confirmpassword"):
             messages.error(request, "Passwords do not match!")
         else:
-            # Create a new Founder user
-            founderobj=Founder(email=email, name=name, password=password, phno=phno,)
-            founderobj.save()
-            messages.success(request,"Account Created successfully")
-    return render(request, 'cfpapp/foundersignup.html')
+            try:
+                validate_password(password, user)
+            except ValidationError as error:
+                for text in error.messages:
+                    messages.error(request, text)
+            else:
+                # Save both records, or neither if something goes wrong
+                with transaction.atomic():
+                    user.set_password(password)
+                    user.save()
+                    profile_model.objects.create(user=user, email=email, name=name, phno=phno)
+                messages.success(request, "Account Created successfully")
+    return render(request, template)
 
+# Sign-up view for Founder
+def foundersignup(request):
+    return _sign_up(request, Founder, 'cfpapp/foundersignup.html')
+
+@founder_required
 def founderhome(request):
-    if not request.session.get("founderloggedin"):
-        return redirect("userlogin")
-
-    founder = Founder.objects.get(email=request.session['founderemail'])
+    founder = request.founder
 
     campaigns = Campaign.objects.filter(founder=founder)
     total_campaigns = campaigns.count()
@@ -326,34 +316,13 @@ def founderhome(request):
     return render(request, 'cfpapp/founderhome.html', context)
 
 #change password for Founder
+@founder_required
 def founderchangepassword(request):
-    # Check if user is logged in
-    if not request.session.get("founderloggedin"):  
-        return redirect("userlogin")
-
-    if request.method == "POST":
-        # Get logged-in user's regno
-        email = request.session.get("founderemail")  
-        currentpassword = request.POST["currentpassword"]
-        newpassword = request.POST["newpassword"]
-        try:
-            founderobj = Founder.objects.get(email=email)
-            # Verify current password without hashing
-            if currentpassword == request.session.get("founderpassword"): 
-                # Directly update new password
-                founderobj.password = newpassword  
-                founderobj.save()
-                messages.success(request, "Password changed successfully!")
-                return redirect("userlogin")
-            else:
-                messages.error(request, "Current password is invalid.")
-        except Founder.DoesNotExist:
-            messages.error(request, "This admin  does not exist.")
-    return render(request, "cfpapp/founderchangepassword.html")
+    return _change_password(request, "cfpapp/founderchangepassword.html", "userlogin")
 
 @founder_required
 def startup(request):
-    founder = Founder.objects.get(email=request.session['founderemail'])
+    founder = request.founder
 
     startup = Startup.objects.filter(founder=founder).first()
 
@@ -387,10 +356,8 @@ def startup(request):
     })
 
 
+@founder_required
 def createcampaign(request):
-    if not request.session.get('founderloggedin'):
-        messages.error(request, "You must be logged in as a Founder to create a campaign.")
-        return redirect('userlogin')
     return render(request, 'cfpapp/createcampaign.html')
 
 @founder_required
@@ -413,7 +380,7 @@ def rewardcampaign(request):
                     'today': today
                 })
 
-            founder = Founder.objects.get(email=request.session['founderemail'])
+            founder = request.founder
             category = Category.objects.get(id=category_id)
 
             campaign = Campaign(
@@ -458,7 +425,7 @@ def equitycampaign(request):
                     'today': today
                 })
 
-            founder = Founder.objects.get(email=request.session['founderemail'])
+            founder = request.founder
             category = Category.objects.get(id=category_id)
 
             campaign = Campaign(
@@ -486,7 +453,7 @@ def equitycampaign(request):
 
 @founder_required
 def rewardtier(request, id):
-    campaign = get_object_or_404(Campaign, id=id, founder__email=request.session['founderemail'])
+    campaign = get_object_or_404(Campaign, id=id, founder=request.founder)
 
     # Check: only allow adding reward tiers for reward-based campaigns
     if campaign.funding_type != 'reward':
@@ -506,24 +473,15 @@ def rewardtier(request, id):
     return render(request, 'cfpapp/rewardtier.html', {'campaign': campaign})
 
 
+@founder_required
 def foundermycampaigns(request):
-    if not request.session.get('founderloggedin'):
-        messages.error(request, "You must be logged in as a Founder to view your campaigns.")
-        return redirect('userlogin')
-
-    founder_email = request.session.get('founderemail')
-    try:
-        founder = Founder.objects.get(email=founder_email)
-        campaigns = Campaign.objects.filter(founder=founder)
-        return render(request, 'cfpapp/foundermycampaigns.html', {'campaigns': campaigns})
-    except Founder.DoesNotExist:
-        messages.error(request, "Founder does not exist.")
-        return redirect('userlogin')
+    campaigns = Campaign.objects.filter(founder=request.founder)
+    return render(request, 'cfpapp/foundermycampaigns.html', {'campaigns': campaigns})
 
 @founder_required
 def foundercampaigndetails(request, id):
     try:
-        campaign = Campaign.objects.get(id=id, founder__email=request.session['founderemail'])
+        campaign = Campaign.objects.get(id=id, founder=request.founder)
         return render(request, 'cfpapp/foundercampaigndetails.html', {'campaign': campaign})
     except Campaign.DoesNotExist:
         messages.error(request, "Campaign does not exist.")
@@ -532,7 +490,7 @@ def foundercampaigndetails(request, id):
 @founder_required
 def deletecampaign(request, id):
     try:
-        campaign = Campaign.objects.get(id=id, founder__email=request.session['founderemail'])
+        campaign = Campaign.objects.get(id=id, founder=request.founder)
         campaign.delete()
         messages.success(request, "Campaign deleted successfully!")
     except Campaign.DoesNotExist:
@@ -541,7 +499,7 @@ def deletecampaign(request, id):
 
 @founder_required
 def founderallcampaigns(request):
-    founder = Founder.objects.get(email=request.session['founderemail'])
+    founder = request.founder
     campaigns = Campaign.objects.exclude(founder=founder).filter(status='approved').filter(amount_raised__lt=F('goal_amount'))
     return render(request, 'cfpapp/founderallcampaigns.html', {'campaigns': campaigns})
 
@@ -556,12 +514,9 @@ def founderallcampaigndetails(request, id):
     }
     return render(request, 'cfpapp/founderallcampaigndetails.html', context)
 
+@founder_required
 def foundercontributions(request):
-    founder_email = request.session.get('founderemail')
-    if not founder_email:
-        return redirect('userlogin')
-
-    founder = Founder.objects.get(email=founder_email)
+    founder = request.founder
     campaigns = Campaign.objects.filter(founder=founder)
 
     selected_campaign_id = request.GET.get('campaign')
@@ -588,7 +543,7 @@ def foundercontributions(request):
 
 @founder_required
 def foundermanagerewards(request):
-    founder = Founder.objects.get(email=request.session['founderemail'])
+    founder = request.founder
     campaigns = Campaign.objects.filter(founder=founder)
     pledges = Pledge.objects.filter(campaign__in=campaigns, reward_tier__isnull=False)
 
@@ -610,35 +565,14 @@ def foundermanagerewards(request):
 
 # Sign-up view for Backer
 def backersignup(request):
-    if request.method == "POST":
-        #check for the form is filled or not
-        email=request.POST.get("email")
-        name=request.POST.get("name")
-        password=request.POST.get("password")
-        confirmpassword=request.POST.get("confirmpassword")
-        phno=request.POST.get("phno")
-
-        #check for duplicate email signups, if the email already exist then print a msg
-        if Backer.objects.filter(email=email).exists():
-            messages.error(request, "Email already exists. Please use a different email.")
-        #Check entered passwoerd are matching or not
-        elif password != confirmpassword:
-            messages.error(request, "Passwords do not match!")
-        else:
-            # Create a new Founder user
-            backerobj=Backer(email=email, name=name, password=password, phno=phno,)
-            backerobj.save()
-            messages.success(request,"Account Created successfully")
-    return render(request, 'cfpapp/backersignup.html')
+    return _sign_up(request, Backer, 'cfpapp/backersignup.html')
 
 #Dashboard for Backer
 from django.db.models import Sum
 
+@backer_required
 def backerhome(request):
-    if not request.session.get("backerloggedin"):
-        return redirect("userlogin")
-
-    backer = Backer.objects.get(email=request.session['backeremail'])
+    backer = request.backer
 
     pledge_sum = Pledge.objects.filter(backer=backer).aggregate(Sum("amount"))["amount__sum"] or 0
     investment_sum = Investment.objects.filter(backer=backer).aggregate(Sum("amount_invested"))["amount_invested__sum"] or 0
@@ -659,30 +593,9 @@ def backerhome(request):
     })
 
 #change password for Backer
+@backer_required
 def backerchangepassword(request):
-    # Check if user is logged in
-    if not request.session.get("backerloggedin"):  
-        return redirect("userlogin")
-
-    if request.method == "POST":
-        # Get logged-in user's regno
-        email = request.session.get("backeremail")  
-        currentpassword = request.POST["currentpassword"]
-        newpassword = request.POST["newpassword"]
-        try:
-            backerobj = Backer.objects.get(email=email)
-            # Verify current password without hashing
-            if currentpassword == request.session.get("backerpassword"): 
-                # Directly update new password
-                backerobj.password = newpassword  
-                backerobj.save()
-                messages.success(request, "Password changed successfully!")
-                return redirect("userlogin")
-            else:
-                messages.error(request, "Current password is invalid.")
-        except Backer.DoesNotExist:
-            messages.error(request, "This admin  does not exist.")
-    return render(request, "cfpapp/backerchangepassword.html")
+    return _change_password(request, "cfpapp/backerchangepassword.html", "userlogin")
 
 #Campaigns list for Backers
 @backer_required
@@ -714,8 +627,7 @@ def backercampaigndetails(request, id):
 def fundcampaign(request, id):
     campaign = get_object_or_404(Campaign, id=id)
     
-    # Get the backer using session email
-    backer = get_object_or_404(Backer, email=request.session['backeremail'])
+    backer = request.backer
 
     if request.method == 'POST':
         try:
@@ -760,7 +672,7 @@ def fundcampaign(request, id):
 
 @backer_required
 def backerinvestments(request):
-    backer = Backer.objects.get(email=request.session['backeremail'])
+    backer = request.backer
 
     reward_investments = Pledge.objects.filter(backer=backer).select_related('campaign', 'reward_tier')
     equity_investments = Investment.objects.filter(backer=backer).select_related('campaign')
@@ -774,7 +686,7 @@ def backerinvestments(request):
 # views.py
 @backer_required
 def backerrewardtracker(request):
-    backer = Backer.objects.get(email=request.session['backeremail'])
+    backer = request.backer
     pledges = Pledge.objects.filter(backer=backer).select_related('campaign', 'reward_tier')
     return render(request, 'cfpapp/backerrewardtracker.html', {'pledges': pledges})
 

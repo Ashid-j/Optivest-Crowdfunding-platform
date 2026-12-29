@@ -1,24 +1,21 @@
+from django.conf import settings
 from django.db import models
-
-#1. For Admin role profile
-class AdminProfile(models.Model):
-    email =models.EmailField(unique=True)
-    name = models.CharField(max_length=50, blank=True, null=True)
-    password=models.CharField(max_length=12)
 
 #2. For User role profile
 class Founder(models.Model):
+    # The Django account used to log in; it stores the hashed password
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='founder')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=50)
-    password=models.CharField(max_length=20)
     phno=models.CharField(max_length=15)
     status = models.CharField(max_length=10, default="Active")  # Active or Blocked
 
 #2. For User role profile
 class Backer(models.Model):
+    # The Django account used to log in; it stores the hashed password
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='backer')
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=50)
-    password=models.CharField(max_length=20)
     phno=models.CharField(max_length=15)
     status = models.CharField(max_length=10, default="Active")  # Active or Blocked
 

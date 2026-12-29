@@ -1,18 +1,38 @@
 from datetime import date, timedelta
 
-from django.test import TestCase
+from django.contrib.auth import get_user
+from django.contrib.auth.models import User
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import AdminProfile, Backer, Campaign, Category, Founder, Pledge, RewardTier
+from .models import Backer, Campaign, Category, Founder, Pledge, RewardTier
+
+PASSWORD = "Quiet-River-42"
+NEW_PASSWORD = "Brave-Maple-77"
+
+# Real password hashing is slow on purpose. This quick one keeps the tests fast.
+fast_passwords = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 
 
+def create_admin(username):
+    """Create an admin, which is a Django user marked as staff."""
+    return User.objects.create_user(username=username, password=PASSWORD, is_staff=True)
+
+
+def create_account(model, email, name):
+    """Create a founder or backer together with the Django user they log in as."""
+    user = User.objects.create_user(username=email, email=email, password=PASSWORD, first_name=name)
+    return model.objects.create(user=user, email=email, name=name, phno="0")
+
+
+@fast_passwords
 class AdminAccessTests(TestCase):
     """Admin pages must open for a logged-in admin and for nobody else."""
 
     def setUp(self):
-        AdminProfile.objects.create(email="admin@example.com", name="Admin", password="demo")
-        self.founder = Founder.objects.create(email="founder@example.com", name="Founder", password="demo", phno="0")
-        self.backer = Backer.objects.create(email="backer@example.com", name="Backer", password="demo", phno="0")
+        create_admin("admin@example.com")
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.backer = create_account(Backer, "backer@example.com", "Backer")
         self.category = Category.objects.create(name="Tech", type="reward")
         self.campaign = Campaign.objects.create(
             founder=self.founder,
@@ -25,6 +45,7 @@ class AdminAccessTests(TestCase):
         # Pages that only show something
         self.pages = [
             reverse("adminhome"),
+            reverse("adminchangepassword"),
             reverse("founderlist"),
             reverse("backerlist"),
             reverse("category"),
@@ -44,7 +65,7 @@ class AdminAccessTests(TestCase):
         ]
 
     def login_admin(self):
-        self.client.post(reverse("adminlogin"), {"email": "admin@example.com", "password": "demo"})
+        self.client.post(reverse("adminlogin"), {"email": "admin@example.com", "password": PASSWORD})
 
     def assert_all_turned_away(self):
         for url in self.pages + self.actions:
@@ -55,13 +76,13 @@ class AdminAccessTests(TestCase):
         self.assert_all_turned_away()
 
     def test_founder_cannot_open_admin_pages(self):
-        self.client.post(reverse("userlogin"), {"email": "founder@example.com", "password": "demo"})
-        self.assertTrue(self.client.session.get("founderloggedin"))
+        self.client.post(reverse("userlogin"), {"email": "founder@example.com", "password": PASSWORD})
+        self.assertEqual(get_user(self.client), self.founder.user)
         self.assert_all_turned_away()
 
     def test_backer_cannot_open_admin_pages(self):
-        self.client.post(reverse("userlogin"), {"email": "backer@example.com", "password": "demo"})
-        self.assertTrue(self.client.session.get("backerloggedin"))
+        self.client.post(reverse("userlogin"), {"email": "backer@example.com", "password": PASSWORD})
+        self.assertEqual(get_user(self.client), self.backer.user)
         self.assert_all_turned_away()
 
     def test_logged_out_visitor_cannot_change_anything(self):
@@ -116,13 +137,14 @@ class AdminAccessTests(TestCase):
         self.assertRedirects(self.client.get(reverse("adminhome")), reverse("adminlogin"))
 
 
+@fast_passwords
 class FounderAndBackerAccessTests(TestCase):
     """Founder and backer pages need the right login, and founders control only their own campaigns."""
 
     def setUp(self):
-        self.owner = Founder.objects.create(email="owner@example.com", name="Owner", password="demo", phno="0")
-        self.other = Founder.objects.create(email="other@example.com", name="Other", password="demo", phno="0")
-        self.backer = Backer.objects.create(email="backer@example.com", name="Backer", password="demo", phno="0")
+        self.owner = create_account(Founder, "owner@example.com", "Owner")
+        self.other = create_account(Founder, "other@example.com", "Other")
+        self.backer = create_account(Backer, "backer@example.com", "Backer")
         self.category = Category.objects.create(name="Tech", type="reward")
         self.campaign = Campaign.objects.create(
             founder=self.owner,
@@ -139,17 +161,24 @@ class FounderAndBackerAccessTests(TestCase):
         )
         campaign_id = [self.campaign.id]
         self.founder_pages = [
+            reverse("founderhome"),
+            reverse("founderchangepassword"),
             reverse("startup"),
+            reverse("createcampaign"),
             reverse("rewardcampaign"),
             reverse("equitycampaign"),
             reverse("rewardtier", args=campaign_id),
+            reverse("foundermycampaigns"),
             reverse("foundercampaigndetails", args=campaign_id),
             reverse("founderallcampaigns"),
             reverse("founderallcampaigndetails", args=campaign_id),
+            reverse("foundercontributions"),
             reverse("foundermanagerewards"),
         ]
         self.delete_url = reverse("deletecampaign", args=campaign_id)
         self.backer_pages = [
+            reverse("backerhome"),
+            reverse("backerchangepassword"),
             reverse("backercampaigns"),
             reverse("backercampaigndetails", args=campaign_id),
             reverse("fundcampaign", args=campaign_id),
@@ -158,7 +187,7 @@ class FounderAndBackerAccessTests(TestCase):
         ]
 
     def login(self, user):
-        self.client.post(reverse("userlogin"), {"email": user.email, "password": "demo"})
+        self.client.post(reverse("userlogin"), {"email": user.email, "password": PASSWORD})
 
     def assert_turned_away(self, urls):
         for url in urls:
@@ -227,3 +256,177 @@ class FounderAndBackerAccessTests(TestCase):
         self.login(self.backer)
         self.client.post(reverse("fundcampaign", args=[self.campaign.id]), {"amount": "150"})
         self.assertEqual(Pledge.objects.filter(backer=self.backer, amount=150, reward_tier=self.tier).count(), 1)
+
+
+@fast_passwords
+class LoginTests(TestCase):
+    """Each login page lets in the right accounts and nobody else."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.backer = create_account(Backer, "backer@example.com", "Backer")
+        create_admin("admin@example.com")
+        User.objects.create_superuser("boss", password=PASSWORD)
+
+    def login(self, page, email, password=PASSWORD):
+        return self.client.post(reverse(page), {"email": email, "password": password}, follow=True)
+
+    def assert_refused(self, response, message):
+        self.assertContains(response, message)
+        self.assertFalse(get_user(self.client).is_authenticated)
+
+    def test_each_account_reaches_its_own_home_page(self):
+        for page, email, home in (
+            ("userlogin", "founder@example.com", "founderhome"),
+            ("userlogin", " Founder@Example.com ", "founderhome"),
+            ("userlogin", "backer@example.com", "backerhome"),
+            ("adminlogin", "admin@example.com", "adminhome"),
+            ("adminlogin", "boss", "adminhome"),
+        ):
+            with self.subTest(page=page, email=email):
+                self.client.logout()
+                self.assertRedirects(self.login(page, email), reverse(home))
+
+    def test_wrong_details_all_get_the_same_message(self):
+        for email, password in (
+            ("founder@example.com", "wrong"),
+            ("backer@example.com", "wrong"),
+            ("nobody@example.com", PASSWORD),
+            ("", ""),
+        ):
+            with self.subTest(email=email):
+                self.assert_refused(self.login("userlogin", email, password), "Invalid email or password")
+        self.assert_refused(self.login("adminlogin", "admin@example.com", "wrong"), "Invalid login details")
+
+    def test_accounts_cannot_use_the_other_login_page(self):
+        self.assert_refused(self.login("adminlogin", "founder@example.com"), "Invalid login details")
+        self.assert_refused(self.login("adminlogin", "backer@example.com"), "Invalid login details")
+        self.assert_refused(self.login("userlogin", "admin@example.com"), "Invalid email or password")
+
+    def test_blocked_account_cannot_log_in(self):
+        for profile in (self.founder, self.backer):
+            with self.subTest(email=profile.email):
+                profile.status = "Blocked"
+                profile.save()
+                response = self.login("userlogin", profile.email)
+                self.assert_refused(response, "Your account is blocked")
+                # Sent straight back to the login page, without reaching the home page first
+                self.assertEqual(response.redirect_chain, [(reverse("userlogin"), 302)])
+
+    def test_account_blocked_while_logged_in_is_sent_out(self):
+        for profile, home in ((self.founder, "founderhome"), (self.backer, "backerhome")):
+            with self.subTest(email=profile.email):
+                self.login("userlogin", profile.email)
+                self.assertEqual(self.client.get(reverse(home)).status_code, 200)
+                profile.status = "Blocked"
+                profile.save()
+                self.assert_refused(self.client.get(reverse(home), follow=True), "Your account is blocked")
+
+    def test_founder_is_locked_out_after_logout(self):
+        self.login("userlogin", "founder@example.com")
+        self.client.get(reverse("userlogout"))
+        self.assertRedirects(self.client.get(reverse("founderhome")), reverse("userlogin"))
+
+    def test_session_does_not_hold_the_password(self):
+        self.login("userlogin", "founder@example.com")
+        self.assertNotIn(PASSWORD, str(dict(self.client.session)))
+
+
+@fast_passwords
+class SignUpTests(TestCase):
+    """Signing up creates one Django user and one profile, or nothing at all."""
+
+    def sign_up(self, page, **changes):
+        form = {
+            "email": "new@example.com",
+            "name": "Asha Rao",
+            "password": PASSWORD,
+            "confirmpassword": PASSWORD,
+            "phno": "9000000000",
+        }
+        return self.client.post(reverse(page), form | changes)
+
+    def test_new_account_has_a_hashed_password_and_can_log_in(self):
+        for page, model, home in (
+            ("foundersignup", Founder, "founderhome"),
+            ("backersignup", Backer, "backerhome"),
+        ):
+            with self.subTest(page=page):
+                email = f"{page}@example.com"
+                self.assertContains(self.sign_up(page, email=email), "Account Created successfully")
+
+                user = model.objects.get(email=email, name="Asha Rao", phno="9000000000").user
+                self.assertNotIn(PASSWORD, user.password)
+                self.assertFalse(user.is_staff)
+
+                self.client.logout()
+                response = self.client.post(reverse("userlogin"), {"email": email, "password": PASSWORD})
+                self.assertRedirects(response, reverse(home))
+
+    def test_one_email_cannot_be_used_twice(self):
+        self.sign_up("foundersignup")
+        for page, email in (
+            ("foundersignup", "new@example.com"),
+            ("foundersignup", "NEW@example.com"),
+            ("backersignup", "new@example.com"),
+        ):
+            with self.subTest(page=page, email=email):
+                self.assertContains(self.sign_up(page, email=email), "Email already exists")
+        self.assertEqual((User.objects.count(), Founder.objects.count(), Backer.objects.count()), (1, 1, 0))
+
+    def test_bad_form_creates_nothing(self):
+        for changes, message in (
+            ({"email": ""}, "Please fill in every field."),
+            ({"name": " "}, "Please fill in every field."),
+            ({"phno": ""}, "Please fill in every field."),
+            ({"password": "", "confirmpassword": ""}, "Please fill in every field."),
+            ({"confirmpassword": "different"}, "Passwords do not match!"),
+            ({"password": "Ab1!", "confirmpassword": "Ab1!"}, "This password is too short."),
+            ({"password": "password1", "confirmpassword": "password1"}, "This password is too common."),
+            ({"password": "Asha@Rao", "confirmpassword": "Asha@Rao"}, "too similar to the first name"),
+        ):
+            for page in ("foundersignup", "backersignup"):
+                with self.subTest(page=page, changes=changes):
+                    self.assertContains(self.sign_up(page, **changes), message)
+                    self.assertFalse(User.objects.exists())
+
+
+@fast_passwords
+class ChangePasswordTests(TestCase):
+    """Changing a password needs the current one and a strong new one."""
+
+    def setUp(self):
+        create_admin("admin@example.com")
+        create_account(Founder, "founder@example.com", "Founder")
+        create_account(Backer, "backer@example.com", "Backer")
+        self.roles = [
+            ("admin@example.com", "adminchangepassword", "adminlogin"),
+            ("founder@example.com", "founderchangepassword", "userlogin"),
+            ("backer@example.com", "backerchangepassword", "userlogin"),
+        ]
+
+    def change(self, page, current, new):
+        return self.client.post(reverse(page), {"currentpassword": current, "newpassword": new})
+
+    def test_new_password_replaces_the_old_one(self):
+        for email, page, login_page in self.roles:
+            with self.subTest(page=page):
+                self.client.login(username=email, password=PASSWORD)
+                self.assertRedirects(self.change(page, PASSWORD, NEW_PASSWORD), reverse(login_page))
+                self.assertFalse(get_user(self.client).is_authenticated)
+
+                user = User.objects.get(username=email)
+                self.assertTrue(user.check_password(NEW_PASSWORD))
+                self.assertFalse(user.check_password(PASSWORD))
+
+    def test_wrong_current_or_weak_new_password_changes_nothing(self):
+        for email, page, _ in self.roles:
+            self.client.login(username=email, password=PASSWORD)
+            for current, new, message in (
+                ("wrong", NEW_PASSWORD, "Current password is invalid."),
+                (PASSWORD, "Ab1!", "This password is too short."),
+                (PASSWORD, "password1", "This password is too common."),
+            ):
+                with self.subTest(page=page, message=message):
+                    self.assertContains(self.change(page, current, new), message)
+                    self.assertTrue(User.objects.get(username=email).check_password(PASSWORD))

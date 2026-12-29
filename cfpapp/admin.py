@@ -1,20 +1,15 @@
 from django.contrib import admin
-from .models import AdminProfile,Founder,Backer,Category,Campaign,RewardTier,Pledge,Investment,CampaignUpdate,Startup
-
-# Registeration for Admin Profile model.
-@admin.register(AdminProfile)
-class AdminProfile(admin.ModelAdmin):
-    list_display=('email','name','password')
+from .models import Founder,Backer,Category,Campaign,RewardTier,Pledge,Investment,CampaignUpdate,Startup
 
 # Registeration for fonder model.
 @admin.register(Founder)
 class FounderAdmin(admin.ModelAdmin):
-    list_display=('email','name','password','phno','status')
+    list_display=('email','name','phno','status')
 
 # Registeration for Backer model.
 @admin.register(Backer)
 class BackerAdmin(admin.ModelAdmin):
-    list_display=('email','name','password','phno', 'status')
+    list_display=('email','name','phno', 'status')
 
 # Registeration for Categories model.
 @admin.register(Category)
