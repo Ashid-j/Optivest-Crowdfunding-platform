@@ -1,0 +1,79 @@
+{% extends 'cfpapp/foundermenu.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">Your Campaign Contributions</h2>
+
+    <form method="get" class="row mb-4">
+    <div class="col-md-4">
+        <label>Filter by Campaign:</label>
+        <select name="campaign" class="form-control">
+            <option value="all">All Campaigns</option>
+            {% for c in campaigns %}
+                <option value="{{ c.id }}" {% if selected_campaign == c.id|stringformat:"s" %}selected{% endif %}>
+                    {{ c.title }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label>Filter by Backer Name:</label>
+        <input type="text" name="backer" value="{{ selected_backer }}" placeholder="Enter backer name" class="form-control" />
+    </div>
+    <div class="col-md-4 mt-4">
+        <button type="submit" class="btn btn-primary mt-2">Apply Filters</button>
+        <a href="{% url 'foundercontributions' %}" class="btn btn-secondary mt-2">Clear</a>
+    </div>
+    </form>
+
+
+    <h4>Reward-Based Pledges</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>S.no</th>
+                <th>Campaign</th>
+                <th>Backer</th>
+                <th>Amount</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pledge in pledges %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ pledge.campaign.title }}</td>
+                <td>{{ pledge.backer.name }}</td>
+                <td>₹{{ pledge.amount }}</td>
+                <td>{{ pledge.pledged_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h4 class="mt-5">Equity-Based Investments</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>S.no</th>
+                <th>Campaign</th>
+                <th>Backer</th>
+                <th>Amount</th>
+                <th>Equity %</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inv in investments %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ inv.campaign.title }}</td>
+                <td>{{ inv.backer.name }}</td>
+                <td>₹{{ inv.amount_invested }}</td>
+                <td>{{ inv.equity_percentage }}%</td>
+                <td>{{ inv.invested_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

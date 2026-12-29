@@ -1,0 +1,105 @@
+{% extends 'cfpapp/foundermenu.html' %}
+
+{% block content %}
+<style>
+  .card i {
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .card:hover i {
+    transform: scale(1.2);
+    color: #1b5e20;
+  }
+
+  .welcome-section {
+    background: #e8f5e9;
+    border-left: 6px solid #4caf50;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+  }
+
+  .highlight-section .card {
+    border-radius: 14px;
+    transition: all 0.3s ease;
+  }
+
+  .highlight-section .card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    transform: translateY(-4px);
+  }
+
+  .optivest-note {
+    background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+    border-left: 6px solid #2e7d32;
+    padding: 20px 25px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+
+  .highlight-section h4 {
+    font-size: 1.8rem;
+    margin-bottom: 0.4rem;
+  }
+</style>
+
+<div class="container mt-5">
+  <!-- Welcome Message -->
+  <div class="welcome-section">
+    <h4 class="text-success fw-bold">Welcome Founder 👋</h4>
+    <p class="text-muted mb-0">
+      You're on the path to revolutionizing your startup journey. Use this dashboard to manage campaigns,
+      track contributions, and connect with investors. Let's build something impactful together.
+    </p>
+  </div>
+
+  <!-- Highlight Stats -->
+  <div class="row g-4 highlight-section">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-trend-up text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Your Campaigns</h5>
+          <h4 class="text-success">{{ total_campaigns }}</h4>
+          <p class="text-muted small">Total campaigns you've created.</p>
+          <a href="{% url 'foundermycampaigns' %}" class="btn btn-sm btn-outline-success">View Campaigns</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-currency-circle-dollar text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Total Funds Raised</h5>
+          <h4 class="text-success">₹{{ total_raised }}</h4>
+          <p class="text-muted small">Cumulative funding raised across all your campaigns.</p>
+          <a href="{% url 'foundermycampaigns' %}" class="btn btn-sm btn-outline-success">Track Progress</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-users-three text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Total Backers</h5>
+          <h4 class="text-success">{{ total_contributors }}</h4>
+          <p class="text-muted small">Unique contributors who supported your campaigns.</p>
+          <a href="{% url 'foundercontributions' %}" class="btn btn-sm btn-outline-success">View Contributions</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Note -->
+  <div class="mt-5">
+    <div class="optivest-note">
+      <h5 class="fw-bold text-success mb-2">Why Optivest?</h5>
+      <p class="mb-0 text-dark">
+        At <strong>Optivest</strong>, we believe in <strong>Smart Funding</strong> and <strong>Strategic Growth</strong>. Our platform empowers visionary founders by connecting them with passionate investors who believe in innovation. Stay consistent, update your progress regularly, and let your vision inspire the world.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

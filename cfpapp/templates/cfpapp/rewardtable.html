@@ -1,0 +1,37 @@
+<table class="table table-bordered table-striped mt-3">
+  <thead>
+    <tr>
+      <th>Backer</th>
+      <th>Campaign</th>
+      <th>Reward</th>
+      <th>Amount</th>
+      <th>Status</th>
+      <th>Update</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for pledge in pledges %}
+    <tr>
+      <td>{{ pledge.backer.name }}</td>
+      <td>{{ pledge.campaign.title }}</td>
+      <td>{{ pledge.reward_tier.title }}</td>
+      <td>₹{{ pledge.amount }}</td>
+      <td>{{ pledge.reward_status|title }}</td>
+      <td>
+        <form method="post" class="d-flex">
+          {% csrf_token %}
+          <input type="hidden" name="pledge_id" value="{{ pledge.id }}">
+          <select name="reward_status" class="form-select me-2">
+            <option value="pending" {% if pledge.reward_status == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="shipped" {% if pledge.reward_status == 'shipped' %}selected{% endif %}>Shipped</option>
+            <option value="delivered" {% if pledge.reward_status == 'delivered' %}selected{% endif %}>Delivered</option>
+          </select>
+          <button type="submit" class="btn btn-success btn-sm">Update</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-muted text-center">No pledges found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

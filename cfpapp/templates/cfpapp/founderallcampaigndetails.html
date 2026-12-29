@@ -1,0 +1,73 @@
+{% extends 'cfpapp/foundermenu.html' %}
+{% block content %}
+
+<div class="container mt-5">
+  <div class="card shadow-sm border-0 campaign-card">
+    <div class="card-body">
+      <h3 class="text-success fw-bold">{{ campaign.title }}</h3>
+      <p class="mb-2"><strong>By:</strong> Mr. {{ campaign.founder.name }}</p>
+      <p class="mb-2"><strong>Startup:</strong> {{ campaign.founder.startup.name }}</p>
+
+      <span class="badge bg-light text-dark border me-2">{{ campaign.funding_type|title }}</span>
+      <span class="badge bg-secondary">{{ campaign.category.name }}</span>
+
+      <hr>
+
+      <p class="mb-2"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
+      <p class="mb-2"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
+      <p class="mb-2"><strong>Deadline:</strong> {{ campaign.deadline }}</p>
+
+      {% if campaign.funding_type == 'equity' %}
+      <p class="mb-2"><strong>Equity Offered:</strong> {{ campaign.equity_offered }}%</p>
+      <p class="mb-2"><strong>Max Backers:</strong> {{ campaign.max_backers }}</p>
+      {% endif %}
+
+      <div class="mt-4">
+        <h5 class="text-primary">Campaign Description:</h5>
+        <p class="text-muted">{{ campaign.description }}</p>
+      </div>
+
+      {% if reward_tiers %}
+      <div class="mt-4">
+        <h5 class="text-primary">Reward Tiers:</h5>
+        <ul class="list-group mt-2">
+          {% for tier in reward_tiers %}
+          <li class="list-group-item">
+            <strong>{{ tier.title }}</strong> - ₹{{ tier.amount_required }}<br />
+            <span class="text-muted">{{ tier.description }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Styling -->
+<style>
+  .campaign-card {
+    border-radius: 12px;
+    padding: 1.5rem;
+    background-color: #f9f9f9;
+    transition: box-shadow 0.3s ease;
+  }
+
+  .campaign-card:hover {
+    box-shadow: 0 10px 20px rgba(25, 135, 84, 0.15);
+  }
+
+  .badge {
+    font-size: 0.8rem;
+    padding: 0.4em 0.6em;
+  }
+
+  .card-body p {
+    font-size: 0.95rem;
+  }
+
+  .text-muted {
+    font-size: 0.92rem;
+  }
+</style>
+{% endblock %}

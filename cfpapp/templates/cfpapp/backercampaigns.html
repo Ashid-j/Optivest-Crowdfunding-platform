@@ -1,0 +1,92 @@
+{% extends 'cfpapp/backermenu.html' %}
+
+{% block content %}
+<style>
+  .campaign-card {
+    border-radius: 14px;
+    background-color: #f8f9fa;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e0e0e0;
+  }
+
+  .campaign-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 8px 18px rgba(0, 128, 0, 0.1);
+  }
+
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #2e7d32;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.35rem 0.6rem;
+    background-color: #e0f2f1;
+    color: #00796b;
+    font-weight: 500;
+  }
+
+  .btn-sm {
+    font-size: 0.85rem;
+  }
+
+  .text-muted.small {
+    font-size: 0.9rem;
+  }
+
+  .filter-bar {
+    background: #e8f5e9;
+    border-left: 4px solid #4caf50;
+    padding: 10px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+</style>
+
+<div class="container mt-4">
+  <h3 class="text-success fw-bold text-center mb-4">Explore Campaigns</h3>
+
+  <!-- Filter Dropdown -->
+  <form method="get" class="filter-bar">
+    <div class="row g-2 align-items-center">
+      <div class="col-auto fw-semibold">Filter by Funding Type:</div>
+      <div class="col-md-3">
+        <select name="funding_type" id="filter" class="form-select" onchange="this.form.submit()">
+          <option value="">All</option>
+          <option value="reward" {% if request.GET.funding_type == 'reward' %}selected{% endif %}>Reward-Based</option>
+          <option value="equity" {% if request.GET.funding_type == 'equity' %}selected{% endif %}>Equity-Based</option>
+        </select>
+      </div>
+    </div>
+  </form>
+
+  {% if campaigns %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      {% for campaign in campaigns %}
+        <div class="col">
+          <div class="card campaign-card h-100 shadow-sm">
+            <div class="card-body">
+              <h5 class="card-title">{{ campaign.title }}</h5>
+              <span class="badge mb-2">{{ campaign.funding_type|title }}</span>
+              <p class="mb-1"><strong>Founder:</strong> {{ campaign.founder.name }}</p>
+              <p class="mb-1"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
+              <p class="mb-1"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
+              <p class="mb-1"><strong>Deadline:</strong> {{ campaign.deadline }}</p>
+              <p class="mb-1"><strong>Equity:</strong> {{ campaign.equity_offered|default:"N/A" }}</p>
+              <p class="mb-1"><strong>Category:</strong> {{ campaign.category.name }}</p>
+              <p class="text-muted small">{{ campaign.description|truncatewords:20 }}</p>
+              <a href="{% url 'backercampaigndetails' campaign.id %}" class="btn btn-outline-success btn-sm mt-2 w-100">View Details</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-warning mt-4 text-center">
+      No campaigns available for this filter.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

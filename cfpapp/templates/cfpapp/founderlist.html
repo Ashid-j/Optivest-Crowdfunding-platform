@@ -1,0 +1,63 @@
+{% extends "cfpapp/adminmenu.html" %} {% block content %}
+<div class="container mt-4">
+  <h2 class="text-center mb-4">List of Founders</h2>
+
+  <!-- Founders List -->
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">Founders List</div>
+    <div class="card-body">
+      {% if founders %}
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone Number</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for founder in founders %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ founder.name }}</td>
+            <td>{{ founder.email }}</td>
+            <td>{{ founder.phno }}</td>
+            <td>{{ founder.status }}</td>
+            <td>
+              {% if founder.status == 'Active' %}
+              <a href="{% url 'blockfounder' founder.id %}" class="btn-block">Block</a>
+              {% else %}
+              <a href="{% url 'unblockfounder' founder.id %}" class="btn-unblock">Unblock</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No founders found.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<style>
+    .btn-block, .btn-unblock {
+    padding: 6px 12px;
+    text-decoration: none;
+    color: white;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.btn-block {
+    background-color: #dc3545;
+}
+
+.btn-unblock {
+    background-color: #28a745;
+}
+</style>
+{% endblock %}

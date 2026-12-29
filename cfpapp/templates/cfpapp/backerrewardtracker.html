@@ -1,0 +1,108 @@
+{% extends 'cfpapp/backermenu.html' %}
+
+{% block content %}
+<style>
+  .reward-tracker-wrapper {
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
+  }
+
+  .section-title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #198754;
+    margin-bottom: 25px;
+  }
+
+  .table thead {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  .table th, .table td {
+    vertical-align: middle;
+    font-size: 0.95rem;
+    padding: 12px;
+  }
+
+  .table-hover tbody tr:hover {
+    background-color: #f1f8f4;
+  }
+
+  .reward-status {
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    display: inline-block;
+  }
+
+  .status-pending {
+    background-color: #fff3cd;
+    color: #856404;
+  }
+
+  .status-shipped {
+    background-color: #cce5ff;
+    color: #004085;
+  }
+
+  .status-delivered {
+    background-color: #d4edda;
+    color: #155724;
+  }
+
+  .empty-msg {
+    font-size: 0.95rem;
+    color: #6c757d;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+  }
+</style>
+
+<div class="container mt-5">
+  <div class="reward-tracker-wrapper">
+    <h3 class="section-title text-center">My Reward Tracker</h3>
+
+    {% if pledges %}
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover">
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Reward Tier</th>
+            <th>Amount Pledged</th>
+            <th>Reward Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pledge in pledges %}
+          <tr>
+            <td>{{ pledge.campaign.title }}</td>
+            <td>{{ pledge.reward_tier.title|default:"None" }}</td>
+            <td>₹{{ pledge.amount }}</td>
+            <td>
+              <span class="reward-status 
+                {% if pledge.reward_status == 'pending' %}status-pending
+                {% elif pledge.reward_status == 'shipped' %}status-shipped
+                {% elif pledge.reward_status == 'delivered' %}status-delivered
+                {% endif %}">
+                {{ pledge.reward_status|title }}
+              </span>
+            </td>
+            <td>{{ pledge.pledged_at|date:"Y-m-d H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty-msg text-center">You haven't earned any rewards yet. Explore campaigns and start backing!</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

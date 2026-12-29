@@ -1,0 +1,74 @@
+{% extends "cfpapp/foundermenu.html" %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 700px;">
+    <h2 class="mb-4 text-primary text-center fw-bold">Create Reward-Based Campaign</h2>
+
+    {% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST" class="p-4 border rounded shadow-sm" style="background-color: #f9f9f9;">
+        {% csrf_token %}
+        
+        <!-- Campaign Title -->
+        <div class="mb-3 d-flex align-items-center">
+            <label for="title" class="form-label fw-semibold me-3" style="width: 150px;">Campaign Title:</label>
+            <input type="text" name="title" class="form-control" required>
+        </div>
+
+        <!-- Description -->
+        <div class="mb-3 d-flex align-items-center">
+            <label for="description" class="form-label fw-semibold me-3" style="width: 150px;">Description:</label>
+            <textarea name="description" class="form-control" rows="3" required></textarea>
+        </div>
+
+        <!-- Goal Amount -->
+        <div class="mb-3 d-flex align-items-center">
+            <label for="goal_amount" class="form-label fw-semibold me-3" style="width: 150px;">Goal Amount ($):</label>
+            <input type="number" name="goal_amount" class="form-control" step="0.01" min="0" required>
+        </div>
+
+        <!-- Deadline -->
+        <div class="mb-3 d-flex align-items-center">
+            <label for="deadline" class="form-label fw-semibold me-3" style="width: 150px;">Deadline:</label>
+            <input type="date" name="deadline" class="form-control" required min="{{ today }}">
+        </div>
+
+        <!-- Category -->
+        <div class="mb-3 d-flex align-items-center">
+            <label for="category" class="form-label fw-semibold me-3" style="width: 150px;">Category:</label>
+            <select name="category" class="form-select" required>
+                <option value="" disabled selected>Select Category</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}">{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-primary px-5 py-2">Launch Campaign</button>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* Responsive alignment */
+    @media (max-width: 768px) {
+        .d-flex {
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            width: auto !important;
+        }
+    }
+</style>
+
+{% endblock %}

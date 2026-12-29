@@ -1,0 +1,225 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard - Optivest</title>
+  
+  <!-- Resources -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap" rel="stylesheet">
+
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+      margin: 0;
+    }
+
+    .navbar {
+      background-color: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+    }
+
+    .navbar-brand img {
+      height: 45px;
+      margin-right: 10px;
+    }
+
+    .brand-text {
+      line-height: 1.2;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .brand-text .title {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #2e7d32;
+    }
+
+    .brand-text .tagline {
+      font-size: 0.75rem;
+      font-style: italic;
+      color: #4e6e52;
+      font-weight: 500;
+    }
+
+    .nav-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .nav-link {
+      color: #2e7d32 !important;
+      font-weight: 500;
+      padding: 10px 16px;
+      margin: 0 8px;
+      border-radius: 6px;
+      position: relative;
+      transition: all 0.3s ease-in-out;
+    }
+
+    .nav-link:hover {
+      color: #1b5e20 !important;
+      background-color: #e8f5e9;
+      transform: scale(1.05);
+      text-decoration: none;
+    }
+
+    .nav-link::after {
+      content: '';
+      height: 2px;
+      width: 0%;
+      background-color: #1b5e20;
+      position: absolute;
+      left: 0;
+      bottom: 5px;
+      transition: 0.4s ease-in-out;
+    }
+
+    .nav-link:hover::after {
+      width: 100%;
+    }
+
+    /* Profile Icon Button */
+    .profile-icon-btn {
+      background: none;
+      border: none;
+      color: #2e7d32;
+      font-size: 1.8rem;
+      padding: 6px;
+      border-radius: 50%;
+      transition: 0.3s ease-in-out;
+    }
+
+    .profile-icon-btn:hover {
+      color: #1b5e20;
+      transform: scale(1.1);
+    }
+
+    .dropdown-menu {
+      border: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      border-radius: 6px;
+    }
+
+    .dropdown-item:hover {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .page-title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #2e7d32;
+      margin-top: 90px;
+      text-align: center;
+      animation: fadeInDown 0.8s ease;
+    }
+
+    .main-content {
+      max-width: 1100px;
+      margin: 30px auto;
+      background-color: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+      animation: fadeIn 1s ease;
+    }
+
+    footer {
+      text-align: center;
+      padding: 15px;
+      background-color: #f1f8e9;
+      font-size: 0.9rem;
+      color: #4e6e52;
+      margin-top: 30px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- Top Navbar -->
+<nav class="navbar navbar-expand-lg fixed-top px-4">
+  <div class="container-fluid">
+
+    <!-- Brand -->
+    <a class="navbar-brand" href="{% url 'adminhome' %}">
+      <img src="{% static 'images/logo.png' %}" alt="Optivest Logo" />
+      <div class="brand-text">
+        <div class="title">OPTIVEST</div>
+        <div class="tagline">Optimized Investments.</div>
+      </div>
+    </a>
+
+    <!-- Toggle -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Center Nav Links -->
+    <div class="collapse navbar-collapse justify-content-center" id="adminNavbar">
+      <ul class="navbar-nav nav-center">
+        <li class="nav-item"><a class="nav-link" href="{% url 'adminhome' %}"><i class="ph ph-house"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'backerlist' %}"><i class="ph ph-user"></i> Backers</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'founderlist' %}"><i class="ph ph-users"></i> Founders</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'category' %}"><i class="ph ph-basket"></i> Categories</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'admincampaigns' %}"><i class="ph ph-eye"></i> Campaigns</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'admincontributions' %}"><i class="ph ph-list-checks"></i> Contributions</a></li>
+      </ul>
+    </div>
+
+    <!-- Profile Icon Dropdown -->
+    <div class="dropdown">
+      <button class="profile-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Admin Profile">
+        <i class="ph ph-user-circle"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'adminchangepassword' %}"><i class="ph ph-key"></i> Change Password</a></li>
+        <li><a class="dropdown-item text-danger" href="{% url 'adminlogout' %}"><i class="ph ph-sign-out"></i> Logout</a></li>
+      </ul>
+    </div>
+
+  </div>
+</nav>
+
+<!-- Page Title -->
+<div class="page-title">Welcome to Optivest, Mr. {{ logged_in_admin.name }}!</div>
+
+<!-- Main Content -->
+<div class="main-content">
+  {% block content %}
+  <p class="text-muted">Use the navigation above to manage users, campaigns, contributions, and categories efficiently.</p>
+  {% endblock %}
+</div>
+
+<!-- Footer -->
+<footer>
+  &copy; 2025 Optivest Admin Panel. All rights reserved.
+</footer>
+
+</body>
+</html>

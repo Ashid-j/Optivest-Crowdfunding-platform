@@ -1,0 +1,330 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Optivest - Smart Funding. Strategic Growth.</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Fonts & Styles -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/animate.css' %}">
+  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+      color: #2e3d49;
+      scroll-behavior: smooth;
+    }
+
+    .navbar {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      transition: all 0.4s ease-in-out;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      margin-right: auto;
+    }
+
+    .navbar-brand img {
+      height: 45px;
+      width: 45px;
+      object-fit: cover;
+      margin-right: 12px;
+    }
+
+    .brand-text {
+      line-height: 1;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .brand-text .title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #2e7d32;
+      font-family:dancing script, cursive;
+    }
+
+    .brand-text .tagline {
+      font-size: 0.85rem;
+      font-style: italic;
+      color: #4e6e52;
+    }
+
+    .nav-link {
+  color: #37474f !important;
+  font-weight: 500;
+  margin: 0 15px;
+  position: relative;
+  transition: all 0.3s ease;
+  padding-bottom: 4px;
+  display: inline-block;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: linear-gradient(to right, #66bb6a, #2e7d32);
+  transition: width 0.4s ease-in-out;
+  border-radius: 50px;
+}
+
+.nav-link:hover {
+  color: #2e7d32 !important;
+  transform: scale(1.05);
+  text-shadow: 0 0 5px rgba(46, 125, 50, 0.3);
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+
+    .dropdown-menu {
+      background-color: #f9fbe7;
+      border-radius: 6px;
+      border: 1px solid #cfd8dc;
+    }
+
+    .dropdown-item {
+      color: #388e3c;
+    }
+
+    .dropdown-item:hover {
+      background-color: #c8e6c9;
+      color: #1b5e20;
+    }
+
+    .hero-section {
+      height: 100vh;
+      background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)),
+      url("{% static 'images/cfp3.jpg' %}") center/cover no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      animation: fadeIn 1.5s ease;
+    }
+
+    .hero-section h1 {
+      font-size: 3rem;
+      font-weight: 700;
+      color: #2e7d32;
+    }
+
+    .hero-section p {
+      font-size: 1.2rem;
+      color: #4e6e52;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .btn-glow {
+      background: #66bb6a;
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      border-radius: 30px;
+      padding: 12px 28px;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 15px rgba(102, 187, 106, 0.3);
+      transition: all 0.3s ease-in-out;
+    }
+
+    .btn-glow:hover {
+      background: #43a047;
+      box-shadow: 0 6px 24px rgba(67, 160, 71, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .section {
+      padding: 80px 0;
+    }
+
+    .section:nth-child(even) {
+      background-color: #f1f8e9;
+    }
+
+    .section h2 {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #2e7d32;
+      margin-bottom: 30px;
+    }
+
+    .box {
+      background: #ffffff;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      transition: all 0.3s ease-in-out;
+    }
+
+    .box:hover {
+      transform: scale(1.03);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    footer {
+      background-color: #e8f5e9;
+      padding: 30px 0;
+      font-size: 0.95rem;
+      color: #4e6e52;
+      text-align: center;
+      border-top: 1px solid #cfd8dc;
+    }
+
+    footer a {
+      color: #388e3c;
+      text-decoration: underline;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .nav-item.dropdown:hover .dropdown-menu,
+    .nav-item.dropdown:focus-within .dropdown-menu {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg fixed-top">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center" href="#">
+      <img src="{% static 'images/logo.png' %}" alt="Optivest Logo" style="height: 50px; margin-right: 10px;">
+      <div class="brand-text">
+        <span class="title fw-bold text-success">OPTIVEST</span><br>
+        <span class="tagline text-muted" style="font-size: 0.8rem;">Optimized Investments.</span>
+      </div>
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto">
+        <!-- Section Links -->
+        <li class="nav-item">
+          <a class="nav-link" href="#about">About</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#offers">What We Offer</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#types">Campaign Types</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#how">How It Works</a>
+        </li>
+
+        <!-- Login Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">Login</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'adminlogin' %}">Admin Login</a></li>
+            <li><a class="dropdown-item" href="{% url 'userlogin' %}">User Login</a></li>
+          </ul>
+        </li>
+
+        <!-- Sign Up Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">Sign Up</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'foundersignup' %}">Founder Sign Up</a></li>
+            <li><a class="dropdown-item" href="{% url 'backersignup' %}">Backer Sign Up</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+
+<!-- Hero Section -->
+<header class="hero-section">
+  <div class="container">
+    <h1>Welcome to Optivest</h1>
+    <p>Optimized Investments. Smart Funding. Strategic Growth.</p>
+    <p>A smart crowdfunding platform for founders and backers to connect and grow together.</p>
+
+    <a href="#about" class="btn btn-glow mt-4">Explore More</a>
+  </div>
+</header>
+
+<!-- About -->
+<section class="section" id="about">
+  <div class="container text-center">
+    <h2>About Us</h2>
+    <p class="lead">Optivest is a smart crowdfunding platform empowering founders and connecting them with passionate backers.</p>
+    <div class="row mt-5">
+      <div class="col-md-4"><h5>Our Mission</h5><p>To empower startups by providing them with tools to raise funds, build trust, and grow their dreams.</p></div>
+      <div class="col-md-4"><h5>Our Vision</h5><p>To be a trusted ecosystem for innovation, where investors and startups build the future together.</p></div>
+      <div class="col-md-4"><h5>Why Choose Us?</h5><p>We offer transparency, security, and a seamless experience for backers and founders alike.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- What We Offer -->
+<section class="section" id="offers">
+  <div class="container text-center">
+    <h2>What We Offer</h2>
+    <div class="row g-4">
+      <div class="col-md-4"><div class="box">🔧 <strong>Campaign Management</strong><p>Track, manage, and analyze your campaign with ease.</p></div></div>
+      <div class="col-md-4"><div class="box">📊 <strong>Real-Time Analytics</strong><p>Make smarter decisions with powerful data insights.</p></div></div>
+      <div class="col-md-4"><div class="box">🌍 <strong>Community Support</strong><p>Engage with a growing community of innovators and investors.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Campaign Types -->
+<section class="section" id="types">
+  <div class="container text-center">
+    <h2>Campaign Types</h2>
+    <div class="row g-4">
+      <div class="col-md-6"><div class="box">🎁 <strong>Reward-Based:</strong><p>Offer rewards or perks to backers for supporting your vision.</p></div></div>
+      <div class="col-md-6"><div class="box">📈 <strong>Equity-Based:</strong><p>Allow backers to invest and own equity in your startup.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section" id="how">
+  <div class="container text-center">
+    <h2>How It Works</h2>
+    <div class="row g-4">
+      <div class="col-md-3"><div class="box">1️⃣ <strong>Register</strong><p>Create your profile and select your role.</p></div></div>
+      <div class="col-md-3"><div class="box">2️⃣ <strong>Launch or Explore</strong><p>Founders launch campaigns, backers discover them.</p></div></div>
+      <div class="col-md-3"><div class="box">3️⃣ <strong>Fund & Track</strong><p>Invest and follow progress in real-time.</p></div></div>
+      <div class="col-md-3"><div class="box">4️⃣ <strong>Grow Together</strong><p>Celebrate achievements and grow your network.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="text-center">
+  &copy; 2025 Optivest. All Rights Reserved.<br>
+  <span>Built with 💚 for founders and backers.</span>
+</footer>
+
+</body>
+</html>

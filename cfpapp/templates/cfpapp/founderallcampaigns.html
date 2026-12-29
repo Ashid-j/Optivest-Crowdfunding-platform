@@ -1,0 +1,65 @@
+{% extends 'cfpapp/foundermenu.html' %}
+{% block content %}
+
+<div class="container mt-5">
+  <h2 class="text-center mb-4 text-success fw-bold">Explore Other Campaigns</h2>
+
+  {% if campaigns %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      {% for campaign in campaigns %}
+        {% if campaign.amount_raised < campaign.goal_amount %}
+        <div class="col">
+          <div class="card campaign-card shadow-sm border-0 h-100">
+            <div class="card-body">
+              <h5 class="card-title text-success">{{ campaign.title }}</h5>
+              <span class="badge bg-light border text-dark mb-2">{{ campaign.funding_type|title }}</span>
+              <p class="mb-1"><strong>Founder:</strong> Mr. {{ campaign.founder.name }}</p>
+              <p class="mb-1"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
+              <p class="mb-1"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
+              <p class="text-muted small">{{ campaign.description|truncatewords:15 }}</p>
+              <a href="{% url 'founderallcampaigndetails' campaign.id %}" class="btn btn-outline-success btn-sm w-100 mt-2">View Details</a>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-warning text-center">No other campaigns available at the moment.</div>
+  {% endif %}
+</div>
+
+<!-- Styling (same as My Campaigns) -->
+<style>
+  .campaign-card {
+    border-radius: 12px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    background-color: #f8f9fa;
+  }
+
+  .campaign-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 20px rgba(25, 135, 84, 0.2);
+  }
+
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.4em 0.6em;
+    border-radius: 6px;
+  }
+
+  .btn-sm {
+    font-size: 0.85rem;
+  }
+
+  .text-muted.small {
+    font-size: 0.9rem;
+  }
+</style>
+
+{% endblock %}

@@ -1,0 +1,17 @@
+# Secret settings
+.env
+
+# Database (demo users and passwords)
+*.sqlite3
+
+# Files uploaded through the site
+uploads/
+
+# Files Python creates by itself
+__pycache__/
+*.pyc
+
+# Virtual environments and editor settings
+venv/
+.venv/
+.vscode/

@@ -1,0 +1,15 @@
+{% extends 'cfpapp/adminmenu.html' %}
+{% block content %}
+<div class="container mt-4">
+  <h4 class="text-danger mb-3">Reject Campaign: {{ campaign.title }}</h4>
+  <form method="POST">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label for="rejection_message" class="form-label">Rejection Feedback for Founder:</label>
+      <textarea name="rejection_message" class="form-control" rows="4" required></textarea>
+    </div>
+    <button type="submit" class="btn btn-danger">Reject Campaign</button>
+    <a href="{% url 'admincampaigns' %}" class="btn btn-secondary ms-2">Cancel</a>
+  </form>
+</div>
+{% endblock %}

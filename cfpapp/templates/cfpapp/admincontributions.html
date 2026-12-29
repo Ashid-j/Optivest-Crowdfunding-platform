@@ -1,0 +1,127 @@
+{% extends 'cfpapp/adminmenu.html' %}
+
+{% block content %}
+<style>
+  .nav-tabs .nav-link {
+    color: #198754;
+    font-weight: 500;
+  }
+
+  .nav-tabs .nav-link.active {
+    background-color: #198754;
+    color: white;
+  }
+
+  .table th, .table td {
+    vertical-align: middle;
+  }
+</style>
+
+<div class="container mt-4">
+    <h2 class="mb-4 text-center">Contributions Summary</h2>
+
+    <!-- Filters -->
+    <form method="get" class="row mb-4">
+        <div class="col-md-4">
+            <label>Filter by Campaign:</label>
+            <select name="campaign" class="form-control">
+                <option value="all">All Campaigns</option>
+                {% for c in campaigns %}
+                    <option value="{{ c.id }}" {% if selected_campaign == c.id|stringformat:"s" %}selected{% endif %}>
+                        {{ c.title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label>Filter by Backer Name:</label>
+            <input type="text" name="backer" value="{{ selected_backer }}" placeholder="Enter backer name" class="form-control" />
+        </div>
+        <div class="col-md-4 mt-4">
+            <button type="submit" class="btn btn-primary mt-2">Apply Filters</button>
+            <a href="{% url 'admincontributions' %}" class="btn btn-secondary mt-2">Clear</a>
+        </div>
+    </form>
+
+    <!-- Tab Toggles -->
+    <ul class="nav nav-tabs mb-3" id="contributionTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="reward-tab" data-bs-toggle="tab" data-bs-target="#reward" type="button" role="tab">
+                Reward-Based Pledges
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="equity-tab" data-bs-toggle="tab" data-bs-target="#equity" type="button" role="tab">
+                Equity-Based Investments
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="contributionTabsContent">
+
+        <!-- Reward Pledges -->
+        <div class="tab-pane fade show active" id="reward" role="tabpanel">
+            <h5 class="mb-3 text-primary">Reward-Based Pledges</h5>
+            <table class="table table-bordered table-striped">
+                <thead class="table-success">
+                    <tr>
+                        <th>S.no</th>
+                        <th>Backer</th>
+                        <th>Campaign</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pledge in pledges %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ pledge.backer.name }}</td>
+                        <td>{{ pledge.campaign.title }}</td>
+                        <td>₹{{ pledge.amount }}</td>
+                        <td>{{ pledge.pledged_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">No pledges found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Equity Investments -->
+        <div class="tab-pane fade" id="equity" role="tabpanel">
+            <h5 class="mb-3 text-primary">Equity-Based Investments</h5>
+            <table class="table table-bordered table-striped">
+                <thead class="table-info">
+                    <tr>
+                        <th>S.no</th>
+                        <th>Backer</th>
+                        <th>Campaign</th>
+                        <th>Amount</th>
+                        <th>Equity %</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in investments %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ inv.backer.name }}</td>
+                        <td>{{ inv.campaign.title }}</td>
+                        <td>₹{{ inv.amount_invested }}</td>
+                        <td>{{ inv.equity_percentage }}%</td>
+                        <td>{{ inv.invested_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No investments found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

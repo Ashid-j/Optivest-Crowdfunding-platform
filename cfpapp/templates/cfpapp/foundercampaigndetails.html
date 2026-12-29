@@ -1,0 +1,100 @@
+{% extends "cfpapp/foundermenu.html" %}
+
+{% block content %}
+<div class="container mt-5">
+  <h2 class="text-center text-success fw-bold mb-4">Campaign Details</h2>
+
+  <!-- Campaign Overview -->
+  <div class="card shadow-lg border-0 mb-4">
+    {% if campaign.status == 'rejected' and campaign.rejection_message %}
+      <div class="alert alert-danger mt-3">
+        <strong>Admin Feedback:</strong> {{ campaign.rejection_message }}
+      </div>
+    {% endif %}
+
+    <div class="card-header bg-success text-white fw-semibold fs-5">
+      Campaign Overview
+    </div>
+    <div class="card-body">
+      <ul class="list-group list-group-flush mb-3">
+        <li class="list-group-item"><strong>Startup:</strong> {{ campaign.founder.startup.name }}</li>
+        <li class="list-group-item"><strong>Title:</strong> {{ campaign.title }}</li>
+        <li class="list-group-item"><strong>Description:</strong> {{ campaign.description }}</li>
+        <li class="list-group-item"><strong>Goal Amount:</strong> ₹{{ campaign.goal_amount|floatformat:2 }}</li>
+        <li class="list-group-item"><strong>Equity Offered:</strong> {{ campaign.equity_offered|default:"N/A" }}</li>
+        <li class="list-group-item"><strong>Amount Raised:</strong> ₹{{ campaign.amount_raised|floatformat:2 }}</li>
+        <li class="list-group-item"><strong>Deadline:</strong> {{ campaign.deadline }}</li>
+        <li class="list-group-item"><strong>Category:</strong> {{ campaign.category.name|default:"Not specified" }}</li>
+        <li class="list-group-item"><strong>Status:</strong> <span class="badge bg-info text-dark">{{ campaign.status|title }}</span></li>
+        <li class="list-group-item"><strong>Created At:</strong> {{ campaign.created_at|date:"d M, Y - H:i" }}</li>
+      </ul>
+
+      <div class="d-flex justify-content-between flex-wrap mt-4">
+        <button class="btn btn-outline-secondary me-2 mb-2" onclick="window.history.back()">
+          ← Back to My Campaigns
+        </button>
+        <a href="{% url 'deletecampaign' campaign.id %}" class="btn btn-outline-danger me-2 mb-2">
+          Delete Campaign
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reward Tier Section -->
+  {% if campaign.funding_type == 'reward' %}
+  <div class="card shadow-sm border-0 mb-5">
+    <div class="card-header bg-warning fw-semibold fs-5 text-dark">
+      Reward Tiers
+    </div>
+    <div class="card-body">
+      <a href="{% url 'rewardtier' campaign.id %}" class="btn btn-outline-success mb-3">
+        + Add New Reward Tier
+      </a>
+
+      {% if campaign.reward_tiers.all %}
+        <ul class="list-group">
+          {% for tier in campaign.reward_tiers.all %}
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div>
+              <strong>{{ tier.title }}</strong><br>
+              <small class="text-muted">{{ tier.description }}</small>
+            </div>
+            <span class="badge bg-success rounded-pill">₹{{ tier.amount_required }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted">No reward tiers set for this campaign yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Styling -->
+<style>
+  .card {
+    border-radius: 12px;
+    transition: 0.3s ease-in-out;
+  }
+
+  .card:hover {
+    box-shadow: 0 8px 18px rgba(0, 128, 0, 0.15);
+  }
+
+  .list-group-item {
+    font-size: 0.95rem;
+    padding: 10px 15px;
+  }
+
+  .btn {
+    min-width: 140px;
+  }
+
+  .badge {
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+</style>
+{% endblock %}

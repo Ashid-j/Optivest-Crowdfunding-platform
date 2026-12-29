@@ -1,0 +1,67 @@
+{% extends "cfpapp/adminmenu.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">List of Backers</h2>
+
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            Backers List
+        </div>
+        <div class="card-body">
+            {% if backers %}
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone Number</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for backer in backers %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ backer.name }}</td>
+                            <td>{{ backer.email }}</td>
+                            <td>{{ backer.phno }}</td>
+                            <td>{{ backer.status }}</td>
+                            <td>
+                                {% if backer.status == 'Active' %}
+                                    <a href="{% url 'blockbacker' backer.id %}" class="btn-block">Block</a>
+                                {% else %}
+                                    <a href="{% url 'unblockbacker' backer.id %}" class="btn-unblock">Unblock</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No backers found.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<style>
+    .btn-block, .btn-unblock {
+    padding: 6px 12px;
+    text-decoration: none;
+    color: white;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.btn-block {
+    background-color: #dc3545;
+}
+
+.btn-unblock {
+    background-color: #28a745;
+}
+
+</style>
+{% endblock %}

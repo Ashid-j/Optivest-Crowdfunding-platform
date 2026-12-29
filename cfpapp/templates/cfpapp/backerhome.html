@@ -1,0 +1,146 @@
+{% extends 'cfpapp/backermenu.html' %}
+
+{% block content %}
+<style>
+  .welcome-section {
+    background: #e8f5e9;
+    border-left: 6px solid #4caf50;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+  }
+
+  .stats-box {
+    background: #f1f8e9;
+    border: 1px solid #c5e1a5;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: 0.3s;
+  }
+
+  .stats-box:hover {
+    background: #dcedc8;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transform: translateY(-3px);
+  }
+
+  .stats-box h4 {
+    color: #388e3c;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .stats-box p {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #2e7d32;
+  }
+
+  .highlight-section .card {
+    border-radius: 14px;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+  }
+
+  .highlight-section .card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    transform: translateY(-4px);
+  }
+
+  .highlight-section .card i {
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .highlight-section .card:hover i {
+    transform: scale(1.2);
+    color: #1b5e20;
+  }
+
+  .optivest-note {
+    background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+    border-left: 6px solid #2e7d32;
+    padding: 20px 25px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+</style>
+
+<div class="container mt-5">
+  <!-- Welcome Message -->
+  <div class="welcome-section">
+    <h4 class="text-success fw-bold">Welcome, {{ logged_in_backer.name }} 👋</h4>
+    <p class="text-muted mb-0">
+      Explore top campaigns, track your contributions, and support innovation with confidence.
+    </p>
+  </div>
+
+  <!-- Stats -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="stats-box">
+        <h4>Total Invested</h4>
+        <p>₹{{ total_invested|floatformat:2 }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stats-box">
+        <h4>Campaigns Backed</h4>
+        <p>{{ campaigns_backed }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stats-box">
+        <h4>Rewards Earned</h4>
+        <p>{{ rewards_earned }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlights -->
+  <div class="row g-4 highlight-section">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-eye text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Explore Campaigns</h5>
+          <p class="text-muted small">Browse the latest campaigns across various categories.</p>
+          <a href="{% url 'backercampaigns' %}" class="btn btn-sm btn-outline-success">Browse Campaigns</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-currency-circle-dollar text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Your Investments</h5>
+          <p class="text-muted small">Track all your contributions and rewards or equity earned.</p>
+          <a href="{% url 'backerinvestments' %}" class="btn btn-sm btn-outline-success">My Investments</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-user-circle text-success fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Manage Profile</h5>
+          <p class="text-muted small">Edit your profile details and update account preferences.</p>
+          <a href="{% url 'backerchangepassword' %}" class="btn btn-sm btn-outline-success">Go to Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Note -->
+  <div class="mt-5">
+    <div class="optivest-note">
+      <h5 class="fw-bold text-success mb-2">Why Back with Optivest?</h5>
+      <p class="mb-0 text-dark">
+        At <strong>Optivest</strong>, your support powers innovation. Help founders bring their ideas to life while gaining early access and returns. Choose wisely, invest smartly, and be a part of the next big thing!
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

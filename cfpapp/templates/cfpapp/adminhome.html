@@ -1,0 +1,84 @@
+{% extends "cfpapp/adminmenu.html" %}
+{% block content %}
+
+<style>
+  .card i {
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .card:hover i {
+    transform: scale(1.2);
+  }
+
+  .highlight-section .card {
+    border-radius: 14px;
+    transition: all 0.3s ease;
+  }
+
+  .highlight-section .card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    transform: translateY(-4px);
+  }
+
+  .admin-note {
+    background: linear-gradient(135deg, #e3f2fd, #fff3e0);
+    border-left: 6px solid #0277bd;
+    padding: 20px 25px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+</style>
+
+<div class="container mt-5">
+  <div class="text-center mb-4">
+    <h4 class="text-primary fw-bold">Welcome to Admin Dashboard</h4>
+    <p class="text-muted">Manage users, campaigns, and system operations from one place.</p>
+  </div>
+
+  <!-- Dashboard Cards -->
+  <div class="row g-4 highlight-section">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-users text-primary fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Total Users</h5>
+          <p class="display-6 fw-bold text-success">{{ total_users }}</p>
+          <a href="{% url 'founderlist' %}" class="btn btn-sm btn-outline-success">Manage Users</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-megaphone text-info fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Active Campaigns</h5>
+          <p class="display-6 fw-bold text-info">{{ active_campaigns }}</p>
+          <a href="{% url 'admincampaigns' %}" class="btn btn-sm btn-outline-info">View Campaigns</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body text-center">
+          <i class="ph ph-clock-counter-clockwise text-warning fs-2 mb-3"></i>
+          <h5 class="fw-semibold mb-2">Pending Approvals</h5>
+          <p class="display-6 fw-bold text-warning">{{ pending_approvals }}</p>
+          <a href="{% url 'admincampaigns' %}" class="btn btn-sm btn-outline-warning">Review Requests</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Note -->
+  <div class="mt-5">
+    <div class="admin-note">
+      <h5 class="fw-bold text-primary mb-2">Platform Admin Tips</h5>
+      <p class="mb-0 text-dark">
+        Use the navigation panel to review users, approve or reject campaigns, and monitor the overall activity on Optivest. Stay sharp and keep things running smoothly!
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

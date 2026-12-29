@@ -1,0 +1,60 @@
+{% extends "cfpapp/foundermenu.html" %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 800px;">
+    <div id="explanation-text" class="mb-4">
+        <h3 class="text-center text-dark mb-4">Choose Your Campaign Type</h3>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card shadow-sm hover-shadow" style="cursor: pointer;" onclick="redirectTo('rewardcampaign')">
+                    <div class="card-body text-center">
+                        <i class="bi bi-gift text-primary" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3 text-primary">Reward-Based Funding</h5>
+                        <p class="card-text">
+                            Launch a campaign to raise funds in exchange for non-monetary rewards, such as products or services.</p>
+                        </p>
+                        <button class="btn btn-primary mt-2">Select Reward Funding</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card shadow-sm hover-shadow" style="cursor: pointer;" onclick="redirectTo('equitycampaign')">
+                    <div class="card-body text-center">
+                        <i class="bi bi-bar-chart-fill text-success" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3 text-success">Equity-Based Funding</h5>
+                        <p class="card-text">
+                            Offer equity shares in your startup in return for investments to scale your business.
+                        </p>
+                        <button class="btn btn-success mt-2">Select Equity Funding</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+
+<!-- JavaScript to Handle Redirection -->
+<script>
+    function redirectTo(campaignType) {
+        document.getElementById('explanation-text').style.display = 'none';
+        if (campaignType === 'rewardcampaign') {
+            window.location.href = "{% url 'rewardcampaign' %}";
+        } else if (campaignType === 'equitycampaign') {
+            window.location.href = "{% url 'equitycampaign' %}";
+        }
+    }
+</script>
+
+<style>
+    .hover-shadow:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+    }
+</style>
+
+{% endblock %}

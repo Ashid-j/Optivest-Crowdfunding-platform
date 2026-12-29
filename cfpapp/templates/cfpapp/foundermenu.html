@@ -1,0 +1,275 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Founder Dashboard | Optivest</title>
+
+  <!-- Resources -->
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Dancing+Script&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #b2f6f6, #dafcb2);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      height: calc(100vh - 40px);
+      width: 250px;
+      background: linear-gradient(180deg, #226b25 0%, #8ef690 100%);
+      border-radius: 14px;
+      border: 1px solid #a5d6a7;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 1000;
+      transition: width 0.3s ease;
+    }
+
+    .sidebar.collapsed {
+      width: 80px;
+      align-items: flex-start;
+      padding-left: 15px;
+    }
+
+    .sidebar.collapsed .brand-title,
+    .sidebar.collapsed .brand-tagline,
+    .sidebar.collapsed .nav-link span {
+      display: none;
+    }
+
+    .sidebar img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+
+    .brand-title {
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: white;
+      margin: 0;
+      text-align: center;
+    }
+
+    .brand-tagline {
+      font-size: 0.90rem;
+      color: #c8e6c9;
+      font-style: italic;
+      margin-bottom: 25px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .nav-link {
+      color: white !important;
+      font-size: 1rem;
+      margin: 8px 0;
+      width: 100%;
+      padding: 10px 15px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link i {
+      margin-right: 10px;
+      font-size: 1.2rem;
+    }
+
+    .nav-link:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+      transform: translateX(4px);
+    }
+
+    /* Top Navbar */
+    .top-navbar {
+      position: fixed;
+      top: 20px;
+      left: 300px;
+      right: 20px;
+      height: 70px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #cfd8dc;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 25px;
+      z-index: 900;
+      transition: left 0.3s ease, width 0.3s ease;
+    }
+
+    .top-navbar.collapsed {
+      left: 130px;
+    }
+
+    .welcome-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #2e7d32;
+      text-align: center;
+      flex: 1;
+    }
+
+    .profile-area {
+      display: flex;
+      justify-content: flex-end;
+      width: 33.33%;
+    }
+
+    .profile-btn {
+      background: none;
+      border: none;
+      color: #2e7d32;
+      font-size: 1.8rem;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+
+    .profile-btn:hover {
+      color: #1b5e20;
+      transform: scale(1.1);
+    }
+
+    .dropdown-menu {
+      border: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      border-radius: 6px;
+    }
+
+    .dropdown-item:hover {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    /* Toggle Button */
+    .toggle-btn {
+      font-size: 1.4rem;
+      color: #2e7d32;
+      background: none;
+      border: none;
+      cursor: pointer;
+      margin-right: 20px;
+      transition: transform 0.3s;
+    }
+
+    .toggle-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* Main Content */
+    .content-container {
+      margin-left: 290px;
+      padding: 120px 30px 30px;
+      transition: margin-left 0.3s ease;
+    }
+
+    .content-container.collapsed {
+      margin-left: 110px;
+    }
+
+    .main-content {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .page-title {
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: #1e3c72;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 200px;
+        left: 10px;
+      }
+
+      .top-navbar {
+        left: 220px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <img src="{% static 'images/logo.png' %}" alt="Logo">
+  <div class="brand-title">OPTIVEST</div>
+  <div class="brand-tagline">Optimized Investment</div>
+  <ul class="nav flex-column w-100">
+    <li><a href="{% url 'founderhome' %}" class="nav-link"><i class="ph ph-house"></i><span>Home</span></a></li>
+    <li><a href="{% url 'startup' %}" class="nav-link"><i class="ph ph-briefcase"></i><span>Startup Details</span></a></li>
+    <li><a href="{% url 'createcampaign' %}" class="nav-link"><i class="ph ph-lightning"></i><span>Create Campaign</span></a></li>
+    <li><a href="{% url 'foundermycampaigns' %}" class="nav-link"><i class="ph ph-trend-up"></i><span>My Campaigns</span></a></li>
+    <li><a href="{% url 'founderallcampaigns' %}" class="nav-link"><i class="ph ph-globe"></i><span>All Campaigns</span></a></li>
+    <li><a href="{% url 'foundercontributions' %}" class="nav-link"><i class="ph ph-handshake"></i><span>Contributions</span></a></li>
+    <li><a href="{% url 'foundermanagerewards' %}" class="nav-link"><i class="ph ph-gift"></i><span>Manage Rewards</span></a></li>
+  </ul>
+</nav>
+
+<!-- Top Navbar -->
+<div class="top-navbar" id="topNavbar">
+  <button class="toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+    <i class="ph ph-list"></i>
+  </button>
+  <div class="welcome-text">Welcome to Optivest, Mr. {{ logged_in_founder.name }}</div>
+  <div class="profile-area">
+    <div class="dropdown">
+      <button class="profile-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Profile">
+        <i class="ph ph-user-circle"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'founderchangepassword' %}"><i class="ph ph-key"></i> Change Password</a></li>
+        <li><a class="dropdown-item text-danger" href="{% url 'userlogout' %}"><i class="ph ph-sign-out"></i> Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="content-container" id="contentContainer">
+  <div class="main-content">
+    {% block content %}
+    <p class="text-muted">Use the navigation menu to manage your startup campaigns, contributions, and more.</p>
+    {% endblock %}
+  </div>
+</div>
+
+<script>
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const topNavbar = document.getElementById('topNavbar');
+    const content = document.getElementById('contentContainer');
+    sidebar.classList.toggle('collapsed');
+    topNavbar.classList.toggle('collapsed');
+    content.classList.toggle('collapsed');
+  }
+</script>
+
+</body>
+</html>

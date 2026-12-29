@@ -1,0 +1,37 @@
+{% extends "cfpapp/adminmenu.html" %}
+
+{% block content %}
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow-sm mb-5">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Edit Category</h4>
+        </div>
+        <div class="card-body">
+            {% if message %}
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endif %}
+            <form method="POST" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="categoryName" class="form-label fw-semibold">Category Name</label>
+                    <input type="text" name="name" id="categoryName" class="form-control" placeholder="Enter category name" value="{{ category.name }}" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label for="categoryType" class="form-label fw-semibold">Category Type</label>
+                    <select name="type" id="categoryType" class="form-select" required>
+                        <option value="" disabled>Select type</option>
+                        <option value="reward" {% if category.type == 'reward' %}selected{% endif %}>Reward-Based</option>
+                        <option value="equity" {% if category.type == 'equity' %}selected{% endif %}>Equity-Based</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Update Category</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
