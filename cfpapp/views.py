@@ -1,6 +1,6 @@
 from django.shortcuts import render,redirect
 from django.contrib import messages
-from .decorators import admin_required
+from .decorators import admin_required, backer_required, founder_required
 from .models import AdminProfile, Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
 from django.db.models import Sum
 from django.shortcuts import redirect, get_object_or_404
@@ -351,6 +351,7 @@ def founderchangepassword(request):
             messages.error(request, "This admin  does not exist.")
     return render(request, "cfpapp/founderchangepassword.html")
 
+@founder_required
 def startup(request):
     founder = Founder.objects.get(email=request.session['founderemail'])
 
@@ -392,6 +393,7 @@ def createcampaign(request):
         return redirect('userlogin')
     return render(request, 'cfpapp/createcampaign.html')
 
+@founder_required
 def rewardcampaign(request):
     categories = Category.objects.filter(type='reward')
     today = date.today().isoformat()  # For HTML input min value
@@ -434,6 +436,7 @@ def rewardcampaign(request):
         'today': today
     })
 
+@founder_required
 def equitycampaign(request):
     categories = Category.objects.filter(type='equity')
     today = date.today().isoformat()  # For HTML min attribute
@@ -481,8 +484,9 @@ def equitycampaign(request):
     })
 
 
+@founder_required
 def rewardtier(request, id):
-    campaign = get_object_or_404(Campaign, id=id)
+    campaign = get_object_or_404(Campaign, id=id, founder__email=request.session['founderemail'])
 
     # Check: only allow adding reward tiers for reward-based campaigns
     if campaign.funding_type != 'reward':
@@ -516,28 +520,32 @@ def foundermycampaigns(request):
         messages.error(request, "Founder does not exist.")
         return redirect('userlogin')
 
+@founder_required
 def foundercampaigndetails(request, id):
     try:
-        campaign = Campaign.objects.get(id=id)
+        campaign = Campaign.objects.get(id=id, founder__email=request.session['founderemail'])
         return render(request, 'cfpapp/foundercampaigndetails.html', {'campaign': campaign})
     except Campaign.DoesNotExist:
         messages.error(request, "Campaign does not exist.")
         return redirect('foundermycampaigns')
 
+@founder_required
 def deletecampaign(request, id):
     try:
-        campaign = Campaign.objects.get(id=id)
+        campaign = Campaign.objects.get(id=id, founder__email=request.session['founderemail'])
         campaign.delete()
         messages.success(request, "Campaign deleted successfully!")
     except Campaign.DoesNotExist:
         messages.error(request, "Campaign does not exist.")
     return redirect('foundermycampaigns')
 
+@founder_required
 def founderallcampaigns(request):
     founder = Founder.objects.get(email=request.session['founderemail'])
     campaigns = Campaign.objects.exclude(founder=founder).filter(status='approved').filter(amount_raised__lt=F('goal_amount'))
     return render(request, 'cfpapp/founderallcampaigns.html', {'campaigns': campaigns})
 
+@founder_required
 def founderallcampaigndetails(request, id):
     campaign = Campaign.objects.get(id=id)
     reward_tiers = campaign.reward_tiers.all()
@@ -578,6 +586,7 @@ def foundercontributions(request):
         'selected_backer': selected_backer_name
     })
 
+@founder_required
 def foundermanagerewards(request):
     founder = Founder.objects.get(email=request.session['founderemail'])
     campaigns = Campaign.objects.filter(founder=founder)
@@ -586,7 +595,7 @@ def foundermanagerewards(request):
     if request.method == "POST":
         pledge_id = request.POST.get('pledge_id')
         new_status = request.POST.get('reward_status')
-        pledge = get_object_or_404(Pledge, id=pledge_id)
+        pledge = get_object_or_404(pledges, id=pledge_id)
         pledge.reward_status = new_status
         pledge.save()
         return redirect('foundermanagerewards')
@@ -676,6 +685,7 @@ def backerchangepassword(request):
     return render(request, "cfpapp/backerchangepassword.html")
 
 #Campaigns list for Backers
+@backer_required
 def backercampaigns(request):
     funding_type = request.GET.get('funding_type')
     
@@ -686,6 +696,7 @@ def backercampaigns(request):
 
     return render(request, 'cfpapp/backercampaigns.html', {'campaigns': campaigns})
 
+@backer_required
 def backercampaigndetails(request, id):
     campaign = get_object_or_404(Campaign, id=id)
     
@@ -699,15 +710,12 @@ def backercampaigndetails(request, id):
         'reward_tiers': reward_tiers
     })
 
+@backer_required
 def fundcampaign(request, id):
     campaign = get_object_or_404(Campaign, id=id)
     
     # Get the backer using session email
-    email = request.session.get('backeremail')
-    if not email:
-        return redirect('backerlogin')  # Redirect if session expired
-
-    backer = get_object_or_404(Backer, email=email)
+    backer = get_object_or_404(Backer, email=request.session['backeremail'])
 
     if request.method == 'POST':
         try:
@@ -750,6 +758,7 @@ def fundcampaign(request, id):
 
     return render(request, 'cfpapp/fundcampaign.html', {'campaign': campaign})
 
+@backer_required
 def backerinvestments(request):
     backer = Backer.objects.get(email=request.session['backeremail'])
 
@@ -763,6 +772,7 @@ def backerinvestments(request):
     return render(request, 'cfpapp/backerinvestments.html', context)
 
 # views.py
+@backer_required
 def backerrewardtracker(request):
     backer = Backer.objects.get(email=request.session['backeremail'])
     pledges = Pledge.objects.filter(backer=backer).select_related('campaign', 'reward_tier')
