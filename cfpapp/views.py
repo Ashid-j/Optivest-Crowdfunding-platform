@@ -1,5 +1,6 @@
 from django.shortcuts import render,redirect
 from django.contrib import messages
+from .decorators import admin_required
 from .models import AdminProfile, Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
 from django.db.models import Sum
 from django.shortcuts import redirect, get_object_or_404
@@ -29,6 +30,7 @@ def adminlogin(request):
             messages.error(request,"Invalid email or password")
     return render(request,'cfpapp/adminlogin.html')
 
+@admin_required
 def adminhome(request):
     total_users = Founder.objects.count() + Backer.objects.count()
     active_campaigns = Campaign.objects.filter(status='approved').count()
@@ -73,16 +75,19 @@ def adminchangepassword(request):
     return render(request, "cfpapp/adminchangepassword.html")
 
 
+@admin_required
 def founderlist(request):
     founders = Founder.objects.all()
     return render(request, 'cfpapp/founderlist.html', {'founders': founders})
 
+@admin_required
 def blockfounder(request, id):
     founder = get_object_or_404(Founder, id=id)
     founder.status = "Blocked"
     founder.save()
     return redirect('founderlist')
 
+@admin_required
 def unblockfounder(request, id):
     founder = get_object_or_404(Founder, id=id)
     founder.status = "Active"
@@ -90,16 +95,19 @@ def unblockfounder(request, id):
     return redirect('founderlist')
 
 
+@admin_required
 def backerlist(request):
     backers = Backer.objects.all()
     return render(request, 'cfpapp/backerlist.html', {'backers': backers})
 
+@admin_required
 def blockbacker(request, id):
     backer = get_object_or_404(Backer, id=id)
     backer.status = "Blocked"
     backer.save()
     return redirect('backerlist')
 
+@admin_required
 def unblockbacker(request, id):
     backer = get_object_or_404(Backer, id=id)
     backer.status = "Active"
@@ -107,6 +115,7 @@ def unblockbacker(request, id):
     return redirect('backerlist')
 
 
+@admin_required
 def category(request):
     message = None
     if request.method == 'POST': 
@@ -126,6 +135,7 @@ def category(request):
     categories = Category.objects.all().order_by('type', 'name')
     return render(request, 'cfpapp/category.html', {'message': message,  'categories': categories})
 
+@admin_required
 def editcategory(request, id):
     try:
         category = Category.objects.get(id=id)
@@ -148,6 +158,7 @@ def editcategory(request, id):
 
     return render(request, 'cfpapp/editcategory.html', {'category': category})
 
+@admin_required
 def deletecategory(request, id):
     try:
         category = Category.objects.get(id=id)
@@ -159,6 +170,7 @@ def deletecategory(request, id):
 
 from datetime import date
 
+@admin_required
 def admincampaigns(request):
     today = date.today()
 
@@ -172,6 +184,7 @@ def admincampaigns(request):
         'rejected_campaigns': rejected_campaigns,
     })
 
+@admin_required
 def rejectcampaign(request, id):
     campaign = get_object_or_404(Campaign, id=id)
     
@@ -186,12 +199,14 @@ def rejectcampaign(request, id):
     return render(request, 'cfpapp/rejectcampaign.html', {'campaign': campaign})
 
 
+@admin_required
 def approvecampaign(request, id):
     campaign = Campaign.objects.get(id=id)
     campaign.status = 'approved'
     campaign.save()
     return redirect('admincampaigns')
 
+@admin_required
 def admincontributions(request):
     campaigns = Campaign.objects.all()
     selected_campaign_id = request.GET.get('campaign')
