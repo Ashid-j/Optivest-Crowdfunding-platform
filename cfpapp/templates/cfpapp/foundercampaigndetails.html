@@ -38,7 +38,9 @@
         {% if campaign.can_edit %}
           <a href="{% url 'editcampaign' campaign.id %}" class="btn btn-outline-primary me-2 mb-2">Edit Campaign</a>
         {% endif %}
-        <form method="POST" action="{% url 'deletecampaign' campaign.id %}" class="d-inline" onsubmit="return confirm('Delete this campaign? This cannot be undone.');">{% csrf_token %}<button type="submit" class="btn btn-outline-danger me-2 mb-2">Delete Campaign</button></form>
+        {% if not campaign.has_payments %}
+          <form method="POST" action="{% url 'deletecampaign' campaign.id %}" class="d-inline" onsubmit="return confirm('Delete this campaign? This cannot be undone.');">{% csrf_token %}<button type="submit" class="btn btn-outline-danger me-2 mb-2">Delete Campaign</button></form>
+        {% endif %}
       </div>
     </div>
   </div>

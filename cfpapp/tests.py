@@ -154,6 +154,15 @@ class AdminAccessTests(TestCase):
         self.founder.refresh_from_db()
         self.assertEqual(self.founder.status, "Blocked")
 
+    def test_campaign_with_payments_cannot_be_rejected(self):
+        self.login_admin()
+        Campaign.objects.update(status="approved")
+        Pledge.objects.create(backer=self.backer, campaign=self.campaign, amount=100)
+        url = reverse("rejectcampaign", args=[self.campaign.id])
+        self.assertContains(self.client.post(url, {"rejection_message": "no"}, follow=True), "cannot be rejected")
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, "approved")
+
     def test_messages_show_once_on_the_next_page(self):
         self.login_admin()
         response = self.client.post(reverse("deletecategory", args=[self.category.id]), follow=True)
@@ -303,6 +312,14 @@ class FounderAndBackerAccessTests(TestCase):
         self.pledge.refresh_from_db()
         self.assertEqual(self.pledge.reward_status, "shipped")
 
+        # A campaign with payments stays, so the payment records are safe
+        details = reverse("foundercampaigndetails", args=[self.campaign.id])
+        self.assertNotContains(self.client.get(details), "Delete Campaign")
+        self.assertContains(self.client.post(self.delete_url, follow=True), "cannot be deleted")
+        self.assertTrue(Pledge.objects.filter(id=self.pledge.id).exists())
+
+        self.pledge.delete()
+        self.assertContains(self.client.get(details), "Delete Campaign")
         self.client.post(self.delete_url)
         self.assertFalse(Campaign.objects.filter(id=self.campaign.id).exists())
 
@@ -782,9 +799,14 @@ class EditCampaignTests(TestCase):
                 self.assertEqual((self.campaign.title, self.campaign.status), ("Old", "rejected"))
 
     def test_approved_or_paid_campaigns_are_locked(self):
-        for status, raised in (("approved", 0), ("rejected", 100)):
-            with self.subTest(status=status, raised=raised):
-                Campaign.objects.update(status=status, amount_raised=raised)
+        for status, paid in (("approved", False), ("rejected", True)):
+            with self.subTest(status=status, paid=paid):
+                Campaign.objects.update(status=status)
+                if paid:
+                    backer = create_account(Backer, "backer@example.com", "Backer")
+                    Investment.objects.create(
+                        backer=backer, campaign=self.campaign, amount_invested=100, equity_percentage=0.5
+                    )
                 details = reverse("foundercampaigndetails", args=[self.campaign.id])
                 self.assertNotContains(self.client.get(details), "Edit Campaign")
                 self.assertRedirects(self.edit(), details)

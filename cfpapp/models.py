@@ -96,9 +96,13 @@ class Campaign(models.Model):
         return min(int(self.amount_raised * 100 / self.goal_amount), 100)
 
     @property
+    def has_payments(self):
+        return self.pledges.exists() or self.investment_set.exists()
+
+    @property
     def can_edit(self):
         """Lock the terms once a campaign is approved or someone has paid."""
-        return self.status != 'approved' and self.amount_raised == 0
+        return self.status != 'approved' and not self.has_payments
 
     @property
     def latest_updates(self):

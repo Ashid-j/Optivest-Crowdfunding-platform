@@ -193,7 +193,10 @@ def admincampaigns(request):
 @admin_required
 def rejectcampaign(request, id):
     campaign = get_object_or_404(Campaign, id=id)
-    
+    if campaign.has_payments:
+        messages.error(request, "This campaign has payments, so it cannot be rejected.")
+        return redirect('admincampaigns')
+
     if request.method == 'POST':
         message = request.POST.get('rejection_message')
         campaign.status = 'rejected'
@@ -574,8 +577,12 @@ def postupdate(request, id):
 def deletecampaign(request, id):
     try:
         campaign = Campaign.objects.get(id=id, founder=request.founder)
-        campaign.delete()
-        messages.success(request, "Campaign deleted successfully!")
+        if campaign.has_payments:
+            # Deleting it would also delete the backers' payment records
+            messages.error(request, "This campaign has payments, so it cannot be deleted.")
+        else:
+            campaign.delete()
+            messages.success(request, "Campaign deleted successfully!")
     except Campaign.DoesNotExist:
         messages.error(request, "Campaign does not exist.")
     return redirect('foundermycampaigns')
