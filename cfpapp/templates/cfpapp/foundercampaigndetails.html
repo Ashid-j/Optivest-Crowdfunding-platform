@@ -32,9 +32,12 @@
       </ul>
 
       <div class="d-flex justify-content-between flex-wrap mt-4">
-        <button class="btn btn-outline-secondary me-2 mb-2" onclick="window.history.back()">
+        <button class="btn btn-outline-secondary me-2 mb-2" onclick="window.location.href='{% url 'foundermycampaigns' %}'">
           ← Back to My Campaigns
         </button>
+        {% if campaign.can_edit %}
+          <a href="{% url 'editcampaign' campaign.id %}" class="btn btn-outline-primary me-2 mb-2">Edit Campaign</a>
+        {% endif %}
         <form method="POST" action="{% url 'deletecampaign' campaign.id %}" class="d-inline" onsubmit="return confirm('Delete this campaign? This cannot be undone.');">{% csrf_token %}<button type="submit" class="btn btn-outline-danger me-2 mb-2">Delete Campaign</button></form>
       </div>
     </div>

@@ -27,6 +27,7 @@ urlpatterns=[
     path('startup/', views.startup, name='startup'),
     path('rewardtier/<int:id>/', views.rewardtier, name='rewardtier'),
     path('foundermycampaigns/', views.foundermycampaigns, name='foundermycampaigns'),
+    path('editcampaign/<int:id>/', views.editcampaign, name='editcampaign'),
     path('deletecampaign/<int:id>/', views.deletecampaign, name='deletecampaign'),
     path('foundercampaigndetails/<int:id>/', views.foundercampaigndetails, name='foundercampaigndetails'),
     path('founderallcampaigns/', views.founderallcampaigns, name='founderallcampaigns'),

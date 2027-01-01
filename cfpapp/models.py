@@ -95,6 +95,11 @@ class Campaign(models.Model):
             return 0
         return min(int(self.amount_raised * 100 / self.goal_amount), 100)
 
+    @property
+    def can_edit(self):
+        """Lock the terms once a campaign is approved or someone has paid."""
+        return self.status != 'approved' and self.amount_raised == 0
+
     def closed_reason(self, backer):
         """Say why this backer cannot fund the campaign, or return None if they can."""
         if self.status != 'approved':

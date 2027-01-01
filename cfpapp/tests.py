@@ -724,3 +724,75 @@ class CampaignListTests(TestCase):
         self.client.force_login(self.founder.user)
         self.assertContains(self.client.get(reverse("foundermycampaigns")), "42% raised")
         self.assertContains(self.client.get(reverse("foundercampaigndetails", args=[campaign.id])), "42% raised")
+
+
+@fast_passwords
+class EditCampaignTests(TestCase):
+    """Founders can change their own campaigns until they are approved or paid into."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.client.login(username="founder@example.com", password=PASSWORD)
+        self.category = Category.objects.create(name="Tech", type="equity")
+        self.campaign = Campaign.objects.create(
+            founder=self.founder, title="Old", description="Old", funding_type="equity", goal_amount=1000,
+            equity_offered=5, max_backers=3, deadline=date.today(), category=self.category,
+            status="rejected", rejection_message="Too vague",
+        )
+        self.url = reverse("editcampaign", args=[self.campaign.id])
+
+    def edit(self, **changes):
+        form = {
+            "title": "New",
+            "description": "Better",
+            "goal_amount": "2000",
+            "equity_offered": "7.5",
+            "max_backers": "4",
+            "deadline": (date.today() + timedelta(days=30)).isoformat(),
+            "category": self.category.id,
+        }
+        return self.client.post(self.url, form | changes)
+
+    def test_edited_campaign_goes_back_to_the_admin(self):
+        self.assertContains(self.client.get(self.url), "Too vague")
+        self.assertRedirects(self.edit(), reverse("foundercampaigndetails", args=[self.campaign.id]))
+        self.campaign.refresh_from_db()
+        self.assertEqual((self.campaign.status, self.campaign.rejection_message), ("pending", None))
+        self.assertEqual((self.campaign.title, self.campaign.goal_amount), ("New", 2000))
+        self.assertEqual((self.campaign.equity_offered, self.campaign.max_backers), (7.5, 4))
+
+    def test_bad_values_change_nothing(self):
+        other_type = Category.objects.create(name="Food", type="reward")
+        for changes, message in (
+            ({"title": " "}, "cannot be blank"),
+            ({"goal_amount": "abc"}, "must be a decimal number"),
+            ({"goal_amount": "0"}, "Goal amount must be more than 0."),
+            ({"equity_offered": "150"}, "Equity offered must be"),
+            ({"max_backers": "0"}, "Max backers must be at least 1."),
+            ({"deadline": date.today().isoformat()}, "Deadline must be a future date."),
+            ({"deadline": "soon"}, "invalid date format"),
+            ({"deadline": ""}, "invalid date format"),
+            ({"category": other_type.id}, "Please choose a category."),
+            ({"category": ""}, "Please choose a category."),
+        ):
+            with self.subTest(changes=changes):
+                self.assertContains(self.edit(**changes), message)
+                self.campaign.refresh_from_db()
+                self.assertEqual((self.campaign.title, self.campaign.status), ("Old", "rejected"))
+
+    def test_approved_or_paid_campaigns_are_locked(self):
+        for status, raised in (("approved", 0), ("rejected", 100)):
+            with self.subTest(status=status, raised=raised):
+                Campaign.objects.update(status=status, amount_raised=raised)
+                details = reverse("foundercampaigndetails", args=[self.campaign.id])
+                self.assertNotContains(self.client.get(details), "Edit Campaign")
+                self.assertRedirects(self.edit(), details)
+                self.campaign.refresh_from_db()
+                self.assertEqual((self.campaign.title, self.campaign.status), ("Old", status))
+
+    def test_only_the_owner_can_edit(self):
+        create_account(Founder, "other@example.com", "Other")
+        self.client.login(username="other@example.com", password=PASSWORD)
+        self.assertEqual(self.edit().status_code, 404)
+        self.client.logout()
+        self.assertRedirects(self.edit(), reverse("userlogin"))

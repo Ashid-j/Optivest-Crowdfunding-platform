@@ -174,7 +174,7 @@ def deletecategory(request, id):
         messages.error(request, "Category not found.")
     return redirect('category')
 
-from datetime import date
+from datetime import date, timedelta
 
 @admin_required
 def admincampaigns(request):
@@ -507,6 +507,53 @@ def foundercampaigndetails(request, id):
     except Campaign.DoesNotExist:
         messages.error(request, "Campaign does not exist.")
         return redirect('foundermycampaigns')
+
+@founder_required
+def editcampaign(request, id):
+    campaign = get_object_or_404(Campaign, id=id, founder=request.founder)
+    if not campaign.can_edit:
+        messages.error(request, "This campaign can no longer be edited.")
+        return redirect('foundercampaigndetails', id=id)
+
+    categories = Category.objects.filter(type=campaign.funding_type).order_by('name')
+    deadline = campaign.deadline.isoformat()
+
+    if request.method == 'POST':
+        campaign.title = request.POST.get('title', '').strip()
+        campaign.description = request.POST.get('description', '').strip()
+        campaign.goal_amount = request.POST.get('goal_amount')
+        campaign.category = categories.filter(id=request.POST.get('category') or None).first()
+        if campaign.funding_type == 'equity':
+            campaign.equity_offered = request.POST.get('equity_offered')
+            campaign.max_backers = request.POST.get('max_backers')
+        deadline = request.POST.get('deadline', '')
+
+        try:
+            campaign.deadline = deadline
+            # Check the values before saving; clean() is in models.py
+            campaign.clean_fields()
+            campaign.clean()
+            if campaign.deadline <= date.today():
+                raise ValidationError("Deadline must be a future date.")
+            if campaign.category is None:
+                raise ValidationError("Please choose a category.")
+
+            # The admin has to check the new version, so the old feedback goes
+            campaign.status = 'pending'
+            campaign.rejection_message = None
+            campaign.save()
+            messages.success(request, "Campaign saved and sent to the admin for approval.")
+            return redirect('foundercampaigndetails', id=id)
+        except ValidationError as error:
+            for text in error.messages:
+                messages.error(request, text)
+
+    return render(request, 'cfpapp/editcampaign.html', {
+        'campaign': campaign,
+        'categories': categories,
+        'deadline': deadline,
+        'tomorrow': (date.today() + timedelta(days=1)).isoformat()
+    })
 
 @founder_required
 @require_POST
