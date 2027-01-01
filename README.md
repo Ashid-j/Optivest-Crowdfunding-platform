@@ -23,6 +23,30 @@ It began as my BCA final-year project, and I am now improving it. Funding is sim
 - Manage categories, and block or unblock users
 - See every contribution, filtered by campaign or backer
 
+## Screenshots
+
+All names, campaigns and amounts are made-up demo data.
+
+**Backers search and filter campaigns**
+
+![Campaign list with search, filters and progress bars](docs/screenshots/campaigns.png)
+
+**A campaign with its reward tiers and updates**
+
+![Campaign details page as a backer sees it](docs/screenshots/campaign-details.png)
+
+**Founders follow their campaign and post updates**
+
+![Founder's campaign page with the update form](docs/screenshots/founder-campaign.png)
+
+**Founders track rewards**
+
+![Table of pending rewards with a status menu](docs/screenshots/founder-rewards.png)
+
+**The admin approves or rejects campaigns**
+
+![Admin page with a pending campaign](docs/screenshots/admin.png)
+
 ## Built with
 
 - Python and Django 5.2
@@ -106,7 +130,7 @@ Use made-up emails and passwords, because this version is for demonstration only
 
 ## In progress
 
-- Screenshots and a live demo
+- A live demo
 
 ## Author
 
