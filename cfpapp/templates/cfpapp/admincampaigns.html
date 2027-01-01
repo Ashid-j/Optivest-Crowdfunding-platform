@@ -66,7 +66,7 @@
               <p class="mb-1"><strong>Equity:</strong> {{ campaign.equity_offered|default:"N/A" }}</p>
               <p class="small text-muted">{{ campaign.description|truncatewords:15 }}</p>
               <div class="d-flex gap-2 mt-3">
-                <a href="{% url 'approvecampaign' campaign.id %}" class="btn btn-sm btn-success">Approve</a>
+                <form method="POST" action="{% url 'approvecampaign' campaign.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Approve</button></form>
                 <a href="{% url 'rejectcampaign' campaign.id %}" class="btn btn-sm btn-danger">Reject</a>
               </div>
             </div>

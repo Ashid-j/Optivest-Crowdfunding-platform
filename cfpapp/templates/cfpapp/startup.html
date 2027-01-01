@@ -72,18 +72,21 @@
 <div class="container mt-5 startup-container">
   <div class="startup-header">Your Startup Details</div>
 
-  {% if startup and not request.GET.edit %}
+  {% if not show_form %}
     <div class="startup-card startup-detail">
       <h5 class="fw-bold">{{ startup.name }}</h5>
-      <p><strong>Founder:</strong> Mr. {{ startup.founder.name }}</p>
+      <p><strong>Founder:</strong> {{ startup.founder.name }}</p>
       <p><strong>Description:</strong> {{ startup.description }}</p>
-      <p><strong>Founded Year:</strong> {{ startup.foundedyear }}</p>
+      <p><strong>Founded Year:</strong> {{ startup.foundedyear|default_if_none:'Not given' }}</p>
       <p><strong>Location:</strong> {{ startup.location }}</p>
       <p><strong>Startup Type:</strong> {{ startup.startup_type }}</p>
       <a href="?edit=true" class="btn btn-outline-primary mt-3">Edit</a>
     </div>
 
   {% else %}
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
     <form method="POST" class="startup-card">
       {% csrf_token %}
       <div class="mb-3">
@@ -100,7 +103,7 @@
       </div>
       <div class="mb-3">
         <label for="foundedyear" class="form-label">Founded Year</label>
-        <input type="number" class="form-control" id="foundedyear" name="foundedyear" min="1900" max="2099" value="{{ startup.foundedyear|default_if_none:'' }}">
+        <input type="number" class="form-control" id="foundedyear" name="foundedyear" min="1900" max="{{ this_year }}" value="{{ startup.foundedyear|default_if_none:'' }}">
       </div>
       <div class="mb-3">
         <label for="location" class="form-label">Location</label>

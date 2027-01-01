@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Backer, Campaign, Category, Founder, Investment, Pledge, RewardTier
+from .models import Backer, Campaign, Category, Founder, Investment, Pledge, RewardTier, Startup
 
 PASSWORD = "Quiet-River-42"
 NEW_PASSWORD = "Brave-Maple-77"
@@ -54,7 +54,7 @@ class AdminAccessTests(TestCase):
             reverse("rejectcampaign", args=[self.campaign.id]),
             reverse("admincontributions"),
         ]
-        # Links that change something as soon as they are opened
+        # Buttons that change something
         self.actions = [
             reverse("blockfounder", args=[self.founder.id]),
             reverse("unblockfounder", args=[self.founder.id]),
@@ -87,7 +87,7 @@ class AdminAccessTests(TestCase):
 
     def test_logged_out_visitor_cannot_change_anything(self):
         for url in self.actions:
-            self.client.get(url)
+            self.client.post(url)
         self.client.post(reverse("rejectcampaign", args=[self.campaign.id]), {"rejection_message": "no"})
         self.client.post(reverse("category"), {"name": "Added", "type": "reward"})
         self.client.post(reverse("editcategory", args=[self.category.id]), {"name": "Changed", "type": "equity"})
@@ -109,7 +109,7 @@ class AdminAccessTests(TestCase):
     def test_admin_actions_still_work(self):
         self.login_admin()
 
-        self.client.get(reverse("approvecampaign", args=[self.campaign.id]))
+        self.client.post(reverse("approvecampaign", args=[self.campaign.id]))
         self.campaign.refresh_from_db()
         self.assertEqual(self.campaign.status, "approved")
 
@@ -121,15 +121,41 @@ class AdminAccessTests(TestCase):
             (self.founder, "blockfounder", "unblockfounder"),
             (self.backer, "blockbacker", "unblockbacker"),
         ):
-            self.client.get(reverse(block, args=[user.id]))
+            self.client.post(reverse(block, args=[user.id]))
             user.refresh_from_db()
             self.assertEqual(user.status, "Blocked")
-            self.client.get(reverse(unblock, args=[user.id]))
+            self.client.post(reverse(unblock, args=[user.id]))
             user.refresh_from_db()
             self.assertEqual(user.status, "Active")
 
-        self.client.get(reverse("deletecategory", args=[self.category.id]))
+        self.client.post(reverse("deletecategory", args=[self.category.id]))
         self.assertFalse(Category.objects.filter(id=self.category.id).exists())
+
+    def test_buttons_do_nothing_when_opened_as_links(self):
+        self.login_admin()
+        for url in self.actions:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 405)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, "pending")
+        self.assertTrue(Category.objects.filter(id=self.category.id).exists())
+
+    def test_buttons_need_the_page_security_token(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        client.force_login(User.objects.get(username="admin@example.com"))
+        url = reverse("blockfounder", args=[self.founder.id])
+        self.assertEqual(client.post(url).status_code, 403)
+
+        page = client.get(reverse("founderlist"))
+        self.assertContains(page, f'action="{url}"')
+        token = {"csrfmiddlewaretoken": page.context["csrf_token"]}
+        self.assertRedirects(client.post(url, token), reverse("founderlist"))
+        self.founder.refresh_from_db()
+        self.assertEqual(self.founder.status, "Blocked")
+
+    def test_approving_a_missing_campaign_says_not_found(self):
+        self.login_admin()
+        self.assertEqual(self.client.post(reverse("approvecampaign", args=[99999])).status_code, 404)
 
     def test_admin_is_locked_out_after_logout(self):
         self.login_admin()
@@ -220,7 +246,7 @@ class FounderAndBackerAccessTests(TestCase):
         self.assertRedirects(
             self.client.get(reverse("foundercampaigndetails", args=[self.campaign.id])), reverse("foundermycampaigns")
         )
-        self.client.get(self.delete_url)
+        self.client.post(self.delete_url)
         self.assertTrue(Campaign.objects.filter(id=self.campaign.id).exists())
 
     def test_founder_cannot_add_reward_tier_to_another_founders_campaign(self):
@@ -249,7 +275,7 @@ class FounderAndBackerAccessTests(TestCase):
         self.pledge.refresh_from_db()
         self.assertEqual(self.pledge.reward_status, "shipped")
 
-        self.client.get(self.delete_url)
+        self.client.post(self.delete_url)
         self.assertFalse(Campaign.objects.filter(id=self.campaign.id).exists())
 
     def test_backer_can_still_fund_a_campaign(self):
@@ -556,3 +582,64 @@ class FundingRulesTests(TestCase):
             response = self.client.post(reverse(f"{kind}campaign"), form | {"category": category.id})
             self.assertRedirects(response, reverse("foundermycampaigns"))
         self.assertEqual(Campaign.objects.filter(status="pending").count(), 2)
+
+
+@fast_passwords
+class FounderFormTests(TestCase):
+    """Bad values show a message and save nothing."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.client.login(username="founder@example.com", password=PASSWORD)
+
+    def create_campaign(self, founder, status):
+        return Campaign.objects.create(
+            founder=founder, title="Test", description="Test", goal_amount=1000, deadline=date.today(), status=status
+        )
+
+    def save_startup(self, **changes):
+        form = {"name": "Acme", "description": "Test", "foundedyear": "2020", "location": "Pune", "startup_type": "Tech"}
+        return self.client.post(reverse("startup"), form | changes)
+
+    def test_founding_year_can_be_blank(self):
+        self.assertRedirects(self.save_startup(foundedyear=""), reverse("startup"))
+        self.assertIsNone(Startup.objects.get().foundedyear)
+        self.assertContains(self.client.get(reverse("startup")), "Not given")
+
+    def test_bad_startup_details_are_refused(self):
+        next_year = str(date.today().year + 1)
+        for changes, message in (
+            ({"foundedyear": "1899"}, "Founded year must be between"),
+            ({"foundedyear": next_year}, "Founded year must be between"),
+            ({"foundedyear": "abc"}, "must be an integer"),
+            ({"name": " "}, "cannot be blank"),
+        ):
+            with self.subTest(changes=changes):
+                response = self.save_startup(**changes)
+                self.assertContains(response, message)
+                self.assertContains(response, 'value="Pune"')  # what was typed is kept
+                self.assertFalse(Startup.objects.exists())
+
+    def test_bad_edit_keeps_the_saved_startup(self):
+        self.save_startup()
+        self.assertContains(self.save_startup(foundedyear="1"), "Founded year must be between")
+        self.assertRedirects(self.save_startup(location="Goa"), reverse("startup"))
+        self.assertEqual(Startup.objects.values_list("foundedyear", "location").get(), (2020, "Goa"))
+
+    def test_bad_reward_tiers_are_refused(self):
+        campaign = self.create_campaign(self.founder, "approved")
+        for title, amount in (("Mug", ""), ("Mug", "abc"), ("Mug", "0"), ("Mug", "-5"), ("", "100")):
+            with self.subTest(title=title, amount=amount):
+                response = self.client.post(
+                    reverse("rewardtier", args=[campaign.id]), {"title": title, "amount_required": amount}
+                )
+                self.assertContains(response, "alert-danger")
+                self.assertFalse(RewardTier.objects.exists())
+
+    def test_only_approved_campaigns_of_others_can_be_opened(self):
+        other = create_account(Founder, "other@example.com", "Other")
+        for status, expected in (("approved", 200), ("pending", 404), ("rejected", 404)):
+            with self.subTest(status=status):
+                url = reverse("founderallcampaigndetails", args=[self.create_campaign(other, status).id])
+                self.assertEqual(self.client.get(url).status_code, expected)
+        self.assertEqual(self.client.get(reverse("founderallcampaigndetails", args=[99999])).status_code, 404)

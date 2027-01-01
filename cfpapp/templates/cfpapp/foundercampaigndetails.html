@@ -33,9 +33,7 @@
         <button class="btn btn-outline-secondary me-2 mb-2" onclick="window.history.back()">
           ← Back to My Campaigns
         </button>
-        <a href="{% url 'deletecampaign' campaign.id %}" class="btn btn-outline-danger me-2 mb-2">
-          Delete Campaign
-        </a>
+        <form method="POST" action="{% url 'deletecampaign' campaign.id %}" class="d-inline" onsubmit="return confirm('Delete this campaign? This cannot be undone.');">{% csrf_token %}<button type="submit" class="btn btn-outline-danger me-2 mb-2">Delete Campaign</button></form>
       </div>
     </div>
   </div>

@@ -31,9 +31,9 @@
                             <td>{{ backer.status }}</td>
                             <td>
                                 {% if backer.status == 'Active' %}
-                                    <a href="{% url 'blockbacker' backer.id %}" class="btn-block">Block</a>
+                                    <form method="POST" action="{% url 'blockbacker' backer.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn-block">Block</button></form>
                                 {% else %}
-                                    <a href="{% url 'unblockbacker' backer.id %}" class="btn-unblock">Unblock</a>
+                                    <form method="POST" action="{% url 'unblockbacker' backer.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn-unblock">Unblock</button></form>
                                 {% endif %}
                             </td>
                         </tr>
@@ -51,6 +51,7 @@
     padding: 6px 12px;
     text-decoration: none;
     color: white;
+    border: none;
     border-radius: 4px;
     font-size: 13px;
 }

@@ -30,6 +30,12 @@ class Startup(models.Model):
     location = models.CharField(max_length=100)
     startup_type = models.CharField(max_length=100, null=True, blank=True)
 
+    def clean(self):
+        """The founding year may be blank, but it must make sense if given."""
+        this_year = date.today().year
+        if self.foundedyear is not None and not 1900 <= self.foundedyear <= this_year:
+            raise ValidationError(f"Founded year must be between 1900 and {this_year}.")
+
 #3. For Categories
 class Category(models.Model):
     CATEGORY_TYPE = [
@@ -102,6 +108,10 @@ class RewardTier(models.Model):
     campaign=models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name='reward_tiers')
     title=models.CharField(max_length=100)
     amount_required=models.DecimalField(max_digits=10,decimal_places=2)
+
+    def clean(self):
+        if self.amount_required is not None and self.amount_required <= 0:
+            raise ValidationError("Amount required must be more than 0.")
 
 class Pledge(models.Model):
     backer = models.ForeignKey(Backer, on_delete=models.CASCADE, related_name='pledges')

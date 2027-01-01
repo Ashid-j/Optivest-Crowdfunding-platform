@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.views.decorators.http import require_POST
 from .decorators import admin_required, backer_required, founder_required
 from .models import Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
 from django.db.models import Sum
@@ -82,6 +83,7 @@ def founderlist(request):
     return render(request, 'cfpapp/founderlist.html', {'founders': founders})
 
 @admin_required
+@require_POST
 def blockfounder(request, id):
     founder = get_object_or_404(Founder, id=id)
     founder.status = "Blocked"
@@ -89,6 +91,7 @@ def blockfounder(request, id):
     return redirect('founderlist')
 
 @admin_required
+@require_POST
 def unblockfounder(request, id):
     founder = get_object_or_404(Founder, id=id)
     founder.status = "Active"
@@ -102,6 +105,7 @@ def backerlist(request):
     return render(request, 'cfpapp/backerlist.html', {'backers': backers})
 
 @admin_required
+@require_POST
 def blockbacker(request, id):
     backer = get_object_or_404(Backer, id=id)
     backer.status = "Blocked"
@@ -109,6 +113,7 @@ def blockbacker(request, id):
     return redirect('backerlist')
 
 @admin_required
+@require_POST
 def unblockbacker(request, id):
     backer = get_object_or_404(Backer, id=id)
     backer.status = "Active"
@@ -160,6 +165,7 @@ def editcategory(request, id):
     return render(request, 'cfpapp/editcategory.html', {'category': category})
 
 @admin_required
+@require_POST
 def deletecategory(request, id):
     try:
         category = Category.objects.get(id=id)
@@ -201,8 +207,9 @@ def rejectcampaign(request, id):
 
 
 @admin_required
+@require_POST
 def approvecampaign(request, id):
-    campaign = Campaign.objects.get(id=id)
+    campaign = get_object_or_404(Campaign, id=id)
     campaign.status = 'approved'
     campaign.save()
     return redirect('admincampaigns')
@@ -322,37 +329,35 @@ def founderchangepassword(request):
 
 @founder_required
 def startup(request):
-    founder = request.founder
-
-    startup = Startup.objects.filter(founder=founder).first()
+    startup = Startup.objects.filter(founder=request.founder).first()
+    show_form = startup is None or 'edit' in request.GET
+    error = None
 
     if request.method == 'POST':
-        name = request.POST.get('name')
-        description = request.POST.get('description')
-        foundedyear = request.POST.get('foundedyear')
-        location = request.POST.get('location')
-        startup_type = request.POST.get('startup_type')
+        # Update the founder's startup, or start a new one
+        startup = startup or Startup(founder=request.founder)
+        startup.name = request.POST.get('name', '').strip()
+        startup.description = request.POST.get('description', '').strip()
+        startup.foundedyear = request.POST.get('foundedyear') or None  # blank is allowed
+        startup.location = request.POST.get('location', '').strip()
+        startup.startup_type = request.POST.get('startup_type', '').strip()
 
-        if startup:
-            startup.name = name
-            startup.description = description
-            startup.foundedyear = foundedyear
-            startup.location = location
-            startup.startup_type = startup_type
+        try:
+            # Check the values before saving; clean() is in models.py
+            startup.clean_fields()
+            startup.clean()
             startup.save()
-        else:
-            Startup.objects.create(
-                founder=founder,
-                name=name,
-                description=description,
-                foundedyear=foundedyear,
-                location=location,
-                startup_type=startup_type
-            )
-        return redirect('startup')
+            return redirect('startup')
+        except ValidationError as problem:
+            # Show the form again, with what the founder typed
+            error = ' '.join(problem.messages)
+            show_form = True
 
     return render(request, 'cfpapp/startup.html', {
-        'startup': startup
+        'startup': startup,
+        'show_form': show_form,
+        'error': error,
+        'this_year': date.today().year
     })
 
 
@@ -471,18 +476,23 @@ def rewardtier(request, id):
     if campaign.funding_type != 'reward':
         return redirect('foundermycampaigns')
 
+    error = None
     if request.method == 'POST':
-        title = request.POST.get('title')
-        amount_required = request.POST.get('amount_required')
-
-        RewardTier.objects.create(
+        tier = RewardTier(
             campaign=campaign,
-            title=title,
-            amount_required=amount_required
+            title=request.POST.get('title', '').strip(),
+            amount_required=request.POST.get('amount_required')
         )
-        return redirect('foundermycampaigns')
+        try:
+            # Check the values before saving; clean() is in models.py
+            tier.clean_fields()
+            tier.clean()
+            tier.save()
+            return redirect('foundermycampaigns')
+        except ValidationError as problem:
+            error = ' '.join(problem.messages)
 
-    return render(request, 'cfpapp/rewardtier.html', {'campaign': campaign})
+    return render(request, 'cfpapp/rewardtier.html', {'campaign': campaign, 'error': error})
 
 
 @founder_required
@@ -500,6 +510,7 @@ def foundercampaigndetails(request, id):
         return redirect('foundermycampaigns')
 
 @founder_required
+@require_POST
 def deletecampaign(request, id):
     try:
         campaign = Campaign.objects.get(id=id, founder=request.founder)
@@ -517,7 +528,7 @@ def founderallcampaigns(request):
 
 @founder_required
 def founderallcampaigndetails(request, id):
-    campaign = Campaign.objects.get(id=id)
+    campaign = get_object_or_404(Campaign, id=id, status='approved')
     reward_tiers = campaign.reward_tiers.all()
 
     context = {

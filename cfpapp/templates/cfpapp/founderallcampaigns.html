@@ -13,7 +13,7 @@
             <div class="card-body">
               <h5 class="card-title text-success">{{ campaign.title }}</h5>
               <span class="badge bg-light border text-dark mb-2">{{ campaign.funding_type|title }}</span>
-              <p class="mb-1"><strong>Founder:</strong> Mr. {{ campaign.founder.name }}</p>
+              <p class="mb-1"><strong>Founder:</strong> {{ campaign.founder.name }}</p>
               <p class="mb-1"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
               <p class="mb-1"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
               <p class="text-muted small">{{ campaign.description|truncatewords:15 }}</p>
