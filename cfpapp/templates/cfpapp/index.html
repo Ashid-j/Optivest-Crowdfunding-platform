@@ -110,13 +110,25 @@
 
     .hero-section {
       height: 100vh;
-      background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)),
-      url("{% static 'images/cfp3.jpg' %}") center/cover no-repeat;
+      /* A light tint over the bulb (left) and the cash (right) keeps the text easy to read */
+      background:
+        linear-gradient(rgba(217, 240, 247, 0.4), rgba(217, 240, 247, 0.4)),
+        url("{% static 'images/hero-bulb.png' %}") left center / 21vw auto no-repeat,
+        url("{% static 'images/hero-cash.png' %}") right center / 21vw auto no-repeat,
+        #d9f0f7;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
       animation: fadeIn 1.5s ease;
+    }
+
+    /* On phones there is no room beside the text, so show them above it */
+    @media (max-width: 768px) {
+      .hero-section {
+        background-position: 0 0, left 15%, right 15%, 0 0;
+        background-size: auto, 42vw auto, 42vw auto, auto;
+      }
     }
 
     .hero-section h1 {
