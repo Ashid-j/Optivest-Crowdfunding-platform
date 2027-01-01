@@ -11,7 +11,7 @@ from .models import Founder, Backer, Campaign, Category, Pledge, Investment, Sta
 from django.db.models import Sum
 from django.shortcuts import redirect, get_object_or_404
 from decimal import Decimal, InvalidOperation
-from django.db.models import F, Sum
+from django.db.models import F, Q, Sum
 
 
 # Create your views here.
@@ -622,14 +622,26 @@ def backerchangepassword(request):
 #Campaigns list for Backers
 @backer_required
 def backercampaigns(request):
-    funding_type = request.GET.get('funding_type')
-    
-    if funding_type:
-        campaigns = Campaign.objects.filter(funding_type=funding_type, status='approved')
-    else:
-        campaigns = Campaign.objects.filter(status='approved')
+    campaigns = Campaign.objects.filter(status='approved').select_related('founder', 'category')
 
-    return render(request, 'cfpapp/backercampaigns.html', {'campaigns': campaigns})
+    # Each filter is used only if the backer filled it in, so they can be combined
+    search = request.GET.get('search', '').strip()
+    funding_type = request.GET.get('funding_type')
+    category_id = request.GET.get('category', '')
+
+    if search:
+        campaigns = campaigns.filter(Q(title__icontains=search) | Q(description__icontains=search))
+    if funding_type:
+        campaigns = campaigns.filter(funding_type=funding_type)
+    if category_id.isdecimal():
+        campaigns = campaigns.filter(category_id=category_id)
+
+    return render(request, 'cfpapp/backercampaigns.html', {
+        'campaigns': campaigns,
+        'categories': Category.objects.order_by('type', 'name'),
+        'search': search,
+        'category_id': category_id
+    })
 
 @backer_required
 def backercampaigndetails(request, id):

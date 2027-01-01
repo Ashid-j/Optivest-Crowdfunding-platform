@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user
 from django.contrib.auth.models import User
@@ -670,3 +671,56 @@ class FounderFormTests(TestCase):
                 url = reverse("founderallcampaigndetails", args=[self.create_campaign(other, status).id])
                 self.assertEqual(self.client.get(url).status_code, expected)
         self.assertEqual(self.client.get(reverse("founderallcampaigndetails", args=[99999])).status_code, 404)
+
+
+@fast_passwords
+class CampaignListTests(TestCase):
+    """Backers can search and filter campaigns, and see how much each has raised."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        create_account(Backer, "backer@example.com", "Backer")
+        self.client.login(username="backer@example.com", password=PASSWORD)
+        self.food = Category.objects.create(name="Food", type="reward")
+        self.tech = Category.objects.create(name="Tech", type="equity")
+        self.create_campaign("Solar lamp", "Light for villages", "equity", self.tech)
+        self.create_campaign("Spice box", "Cook with solar heat", "reward", self.food)
+        self.create_campaign("Tea stall", "Hot tea", "reward", self.food)
+        self.create_campaign("Solar secret", "Not approved", "equity", self.tech, status="pending")
+
+    def create_campaign(self, title, description, kind, category, **extra):
+        values = {"goal_amount": 1000, "deadline": date.today(), "status": "approved"} | extra
+        return Campaign.objects.create(
+            founder=self.founder, title=title, description=description, funding_type=kind, category=category, **values
+        )
+
+    def test_search_and_filters(self):
+        for filters, expected in (
+            ({}, ["Solar lamp", "Spice box", "Tea stall"]),
+            ({"search": " SOLAR "}, ["Solar lamp", "Spice box"]),
+            ({"search": "solar", "funding_type": "reward"}, ["Spice box"]),
+            ({"category": self.food.id}, ["Spice box", "Tea stall"]),
+            ({"category": self.food.id, "search": "tea"}, ["Tea stall"]),
+            ({"category": "abc"}, ["Solar lamp", "Spice box", "Tea stall"]),
+            ({"search": "nothing like this"}, []),
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(reverse("backercampaigns"), filters)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(sorted(c.title for c in response.context["campaigns"]), expected)
+
+    def test_percent_raised(self):
+        for raised, goal, percent in ((0, 1000, 0), (333, 1000, 33), (999.99, 1000, 99), (1000, 1000, 100), (1500, 1000, 100), (0, 0, 0)):
+            with self.subTest(raised=raised, goal=goal):
+                campaign = Campaign(amount_raised=Decimal(str(raised)), goal_amount=Decimal(goal))
+                self.assertEqual(campaign.percent_raised, percent)
+
+    def test_progress_shows_on_cards_and_details(self):
+        campaign = Campaign.objects.get(title="Tea stall")
+        campaign.amount_raised = 420
+        campaign.save()
+        self.assertContains(self.client.get(reverse("backercampaigns")), "42% raised")
+        self.assertContains(self.client.get(reverse("backercampaigndetails", args=[campaign.id])), "42% raised")
+        self.client.force_login(self.founder.user)
+        self.assertContains(self.client.get(reverse("foundermycampaigns")), "42% raised")
+        self.assertContains(self.client.get(reverse("foundercampaigndetails", args=[campaign.id])), "42% raised")

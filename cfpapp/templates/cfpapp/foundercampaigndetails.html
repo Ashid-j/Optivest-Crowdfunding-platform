@@ -22,7 +22,9 @@
         <li class="list-group-item"><strong>Description:</strong> {{ campaign.description }}</li>
         <li class="list-group-item"><strong>Goal Amount:</strong> ₹{{ campaign.goal_amount|floatformat:2 }}</li>
         <li class="list-group-item"><strong>Equity Offered:</strong> {{ campaign.equity_offered|default:"N/A" }}</li>
-        <li class="list-group-item"><strong>Amount Raised:</strong> ₹{{ campaign.amount_raised|floatformat:2 }}</li>
+        <li class="list-group-item"><strong>Amount Raised:</strong> ₹{{ campaign.amount_raised|floatformat:2 }}
+          {% include "cfpapp/progress.html" %}
+        </li>
         <li class="list-group-item"><strong>Deadline:</strong> {{ campaign.deadline }}</li>
         <li class="list-group-item"><strong>Category:</strong> {{ campaign.category.name|default:"Not specified" }}</li>
         <li class="list-group-item"><strong>Status:</strong> <span class="badge bg-info text-dark">{{ campaign.status|title }}</span></li>

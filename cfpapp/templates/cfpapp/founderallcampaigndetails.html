@@ -15,6 +15,7 @@
 
       <p class="mb-2"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
       <p class="mb-2"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
+      {% include "cfpapp/progress.html" %}
       <p class="mb-2"><strong>Deadline:</strong> {{ campaign.deadline }}</p>
 
       {% if campaign.funding_type == 'equity' %}

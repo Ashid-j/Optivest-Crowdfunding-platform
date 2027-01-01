@@ -74,6 +74,7 @@
     <p class="mb-1"><span class="info-label">Funding Type:</span> {{ campaign.funding_type|title }}</p>
     <p class="mb-1"><span class="info-label">Goal Amount:</span> ₹{{ campaign.goal_amount }}</p>
     <p class="mb-1"><span class="info-label">Amount Raised:</span> ₹{{ campaign.amount_raised }}</p>
+    {% include "cfpapp/progress.html" %}
     {% if campaign.funding_type == 'equity' %}
       <p class="mb-1"><span class="info-label">Equity Offered:</span> {{ campaign.equity_offered }}%</p>
       <p class="mb-1"><span class="info-label">Max Backers:</span> {{ campaign.max_backers }}</p>

@@ -88,6 +88,13 @@ class Campaign(models.Model):
         """How much more the campaign can accept before it reaches its goal."""
         return max(self.goal_amount - self.amount_raised, 0)
 
+    @property
+    def percent_raised(self):
+        """Whole percentage of the goal raised so far, for the progress bar."""
+        if self.goal_amount <= 0:
+            return 0
+        return min(int(self.amount_raised * 100 / self.goal_amount), 100)
+
     def closed_reason(self, backer):
         """Say why this backer cannot fund the campaign, or return None if they can."""
         if self.status != 'approved':

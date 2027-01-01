@@ -16,6 +16,7 @@
               <p class="mb-1"><strong>Founder:</strong> {{ campaign.founder.name }}</p>
               <p class="mb-1"><strong>Goal:</strong> ₹{{ campaign.goal_amount }}</p>
               <p class="mb-1"><strong>Raised:</strong> ₹{{ campaign.amount_raised }}</p>
+              {% include "cfpapp/progress.html" %}
               <p class="text-muted small">{{ campaign.description|truncatewords:15 }}</p>
               <a href="{% url 'founderallcampaigndetails' campaign.id %}" class="btn btn-outline-success btn-sm w-100 mt-2">View Details</a>
             </div>

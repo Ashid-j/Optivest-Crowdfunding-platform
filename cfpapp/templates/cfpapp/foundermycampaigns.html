@@ -16,6 +16,7 @@
           <p class="mb-1">
             <strong>Raised:</strong> ₹{{ campaign.amount_raised }}
           </p>
+          {% include "cfpapp/progress.html" %}
           {% if campaign.amount_raised >= campaign.goal_amount %}
           <p class="mb-1">
             <strong>Status:</strong>

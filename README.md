@@ -12,7 +12,7 @@ It began as my BCA final-year project, and I am now improving it. Funding is sim
 - See contributions, and mark rewards as pending, shipped or delivered
 
 **Backers**
-- Browse approved campaigns and filter them by funding type
+- Search approved campaigns, filter them by funding type or category, and see how close each is to its goal
 - Fund a campaign, and get a matching reward tier or equity share
 - See their investments and track their rewards
 
@@ -90,7 +90,7 @@ Use made-up emails and passwords, because this version is for demonstration only
 
 ## In progress
 
-- Campaign editing, founder updates, progress bars and search
+- Campaign editing and founder updates
 - More automated tests, demo data and screenshots
 
 ## Author
