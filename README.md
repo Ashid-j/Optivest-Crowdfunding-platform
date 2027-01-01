@@ -4,6 +4,8 @@ Optivest (short for "Optimized Investment") is a Django web app where startup fo
 
 It began as my BCA final-year project, and I am now improving it. Funding is simulated: no real money is involved.
 
+![Optivest home page](docs/screenshots/home.png)
+
 ## Features
 
 **Founders**
