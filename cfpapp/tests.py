@@ -774,6 +774,7 @@ class EditCampaignTests(TestCase):
             ({"deadline": ""}, "invalid date format"),
             ({"category": other_type.id}, "Please choose a category."),
             ({"category": ""}, "Please choose a category."),
+            ({"category": "abc"}, "Please choose a category."),
         ):
             with self.subTest(changes=changes):
                 self.assertContains(self.edit(**changes), message)
@@ -796,3 +797,45 @@ class EditCampaignTests(TestCase):
         self.assertEqual(self.edit().status_code, 404)
         self.client.logout()
         self.assertRedirects(self.edit(), reverse("userlogin"))
+
+
+@fast_passwords
+class CampaignUpdateTests(TestCase):
+    """Founders post news on their approved campaigns, and backers read it."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.backer = create_account(Backer, "backer@example.com", "Backer")
+        self.campaign = Campaign.objects.create(
+            founder=self.founder, title="Test", description="Test", goal_amount=1000, deadline=date.today(),
+            status="approved",
+        )
+        self.client.force_login(self.founder.user)
+
+    def post(self, text):
+        return self.client.post(reverse("postupdate", args=[self.campaign.id]), {"update_text": text}, follow=True)
+
+    def test_backers_see_updates_newest_first(self):
+        self.assertContains(self.post("First news"), "Update posted.")
+        self.post("Second <b>news</b>")
+        self.client.force_login(self.backer.user)
+        page = self.client.get(reverse("backercampaigndetails", args=[self.campaign.id])).content.decode()
+        self.assertLess(page.index("Second &lt;b&gt;news"), page.index("First news"))
+
+    def test_blank_update_is_refused(self):
+        self.assertContains(self.post("  "), "Please write something before posting.")
+        self.assertFalse(self.campaign.updates.exists())
+
+    def test_only_the_owner_can_post_and_only_when_approved(self):
+        Campaign.objects.update(status="pending")
+        self.assertEqual(self.post("News").status_code, 404)
+        Campaign.objects.update(status="approved")
+
+        self.client.force_login(create_account(Founder, "other@example.com", "Other").user)
+        self.assertEqual(self.post("News").status_code, 404)
+        for user in (self.backer.user, None):
+            self.client.logout()
+            if user:
+                self.client.force_login(user)
+            self.assertRedirects(self.post("News"), reverse("userlogin"))
+        self.assertFalse(self.campaign.updates.exists())

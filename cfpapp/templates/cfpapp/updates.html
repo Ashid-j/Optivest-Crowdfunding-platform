@@ -1,0 +1,8 @@
+{% for update in campaign.latest_updates %}
+<div class="border-start border-success border-3 ps-3 mb-3">
+  <small class="text-muted">{{ update.posted_at|date:"d M Y" }}</small>
+  <div>{{ update.update_text|linebreaksbr }}</div>
+</div>
+{% empty %}
+<p class="text-muted">No updates yet.</p>
+{% endfor %}

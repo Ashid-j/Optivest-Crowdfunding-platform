@@ -10,6 +10,7 @@ It began as my BCA final-year project, and I am now improving it. Funding is sim
 - Sign up and add their startup's details
 - Create reward-based or equity-based campaigns, and add reward tiers
 - Edit a campaign until it is approved, including after a rejection
+- Post updates on approved campaigns for backers to read
 - See contributions, and mark rewards as pending, shipped or delivered
 
 **Backers**
@@ -91,7 +92,6 @@ Use made-up emails and passwords, because this version is for demonstration only
 
 ## In progress
 
-- Founder updates
 - More automated tests, demo data and screenshots
 
 ## Author

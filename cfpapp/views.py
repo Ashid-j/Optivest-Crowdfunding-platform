@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.views.decorators.http import require_POST
 from .decorators import admin_required, backer_required, founder_required
-from .models import Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier
+from .models import Founder, Backer, Campaign, Category, Pledge, Investment, Startup, RewardTier, CampaignUpdate
 from django.db.models import Sum
 from django.shortcuts import redirect, get_object_or_404
 from decimal import Decimal, InvalidOperation
@@ -522,7 +522,8 @@ def editcampaign(request, id):
         campaign.title = request.POST.get('title', '').strip()
         campaign.description = request.POST.get('description', '').strip()
         campaign.goal_amount = request.POST.get('goal_amount')
-        campaign.category = categories.filter(id=request.POST.get('category') or None).first()
+        category_id = request.POST.get('category', '')
+        campaign.category = categories.filter(id=category_id).first() if category_id.isdecimal() else None
         if campaign.funding_type == 'equity':
             campaign.equity_offered = request.POST.get('equity_offered')
             campaign.max_backers = request.POST.get('max_backers')
@@ -554,6 +555,19 @@ def editcampaign(request, id):
         'deadline': deadline,
         'tomorrow': (date.today() + timedelta(days=1)).isoformat()
     })
+
+@founder_required
+@require_POST
+def postupdate(request, id):
+    """Post news on a campaign. Backers see it on the campaign page."""
+    campaign = get_object_or_404(Campaign, id=id, founder=request.founder, status='approved')
+    text = request.POST.get('update_text', '').strip()
+    if text:
+        CampaignUpdate.objects.create(campaign=campaign, update_text=text)
+        messages.success(request, "Update posted.")
+    else:
+        messages.error(request, "Please write something before posting.")
+    return redirect('foundercampaigndetails', id=id)
 
 @founder_required
 @require_POST

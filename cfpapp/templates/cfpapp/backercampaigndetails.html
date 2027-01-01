@@ -106,6 +106,12 @@
     </div>
   </div>
   {% endif %}
+  <!-- Updates from the founder -->
+  <div class="mt-4">
+    <h4 class="text-success mb-3">Updates</h4>
+    {% include "cfpapp/updates.html" %}
+  </div>
+
   <div class="text-end mt-4">
       {% if closed_reason %}
         <div class="alert alert-warning text-center">{{ closed_reason }}</div>

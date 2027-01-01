@@ -43,6 +43,22 @@
     </div>
   </div>
 
+  <!-- Updates Section -->
+  {% if campaign.status == 'approved' %}
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-light fw-semibold fs-5">Updates for Backers</div>
+    <div class="card-body">
+      <form method="POST" action="{% url 'postupdate' campaign.id %}" class="mb-4">
+        {% csrf_token %}
+        <label for="update_text" class="form-label">Share your progress with your backers</label>
+        <textarea name="update_text" id="update_text" class="form-control mb-2" rows="3" required></textarea>
+        <button type="submit" class="btn btn-success">Post Update</button>
+      </form>
+      {% include "cfpapp/updates.html" %}
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Reward Tier Section -->
   {% if campaign.funding_type == 'reward' %}
   <div class="card shadow-sm border-0 mb-5">

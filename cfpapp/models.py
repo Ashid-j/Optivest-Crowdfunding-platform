@@ -100,6 +100,11 @@ class Campaign(models.Model):
         """Lock the terms once a campaign is approved or someone has paid."""
         return self.status != 'approved' and self.amount_raised == 0
 
+    @property
+    def latest_updates(self):
+        """The founder's updates, newest first."""
+        return self.updates.order_by('-posted_at', '-id')
+
     def closed_reason(self, backer):
         """Say why this backer cannot fund the campaign, or return None if they can."""
         if self.status != 'approved':
