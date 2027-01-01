@@ -392,9 +392,15 @@ def rewardcampaign(request):
                 category=category,
                 funding_type='reward'
             )
+            # Check the values before saving; clean() is in models.py
+            campaign.clean_fields()
+            campaign.clean()
             campaign.save()
             messages.success(request, "Reward-Based Campaign Created Successfully!")
             return redirect('foundermycampaigns')
+        except ValidationError as error:
+            for text in error.messages:
+                messages.error(request, text)
         except Exception as e:
             messages.error(request, f"Error: {e}")
 
@@ -439,9 +445,15 @@ def equitycampaign(request):
                 funding_type='equity',
                 max_backers=max_backers
             )
+            # Check the values before saving; clean() is in models.py
+            campaign.clean_fields()
+            campaign.clean()
             campaign.save()
             messages.success(request, "Equity-Based Campaign Created Successfully!")
             return redirect('foundermycampaigns')
+        except ValidationError as error:
+            for text in error.messages:
+                messages.error(request, text)
         except Exception as e:
             messages.error(request, f"Error: {e}")
 
@@ -611,7 +623,7 @@ def backercampaigns(request):
 
 @backer_required
 def backercampaigndetails(request, id):
-    campaign = get_object_or_404(Campaign, id=id)
+    campaign = get_object_or_404(Campaign, id=id, status='approved')
     
     # For reward campaigns, get reward tiers
     reward_tiers = None
@@ -620,55 +632,66 @@ def backercampaigndetails(request, id):
 
     return render(request, 'cfpapp/backercampaigndetails.html', {
         'campaign': campaign,
-        'reward_tiers': reward_tiers
+        'reward_tiers': reward_tiers,
+        'closed_reason': campaign.closed_reason(request.backer)
     })
 
 @backer_required
 def fundcampaign(request, id):
-    campaign = get_object_or_404(Campaign, id=id)
-    
     backer = request.backer
 
-    if request.method == 'POST':
-        try:
-            amount = Decimal(request.POST.get('amount'))
-            if amount <= 0:
-                raise ValueError("Invalid amount")
-        except (TypeError, ValueError, InvalidOperation):
-            return render(request, 'cfpapp/fundcampaign.html', {
-                'campaign': campaign,
-                'error': 'Please enter a valid funding amount.'
-            })
+    # Save the payment and the new total together, or neither.
+    # select_for_update() makes a second payment wait, on databases that support it.
+    with transaction.atomic():
+        campaign = get_object_or_404(Campaign.objects.select_for_update(), id=id, status='approved')
+        closed_reason = campaign.closed_reason(backer)
+        error = None
 
-        if campaign.funding_type == 'reward':
-            # Automatically assign reward tier based on amount
-            reward = campaign.reward_tiers.filter(
-                amount_required__lte=amount
-            ).order_by('-amount_required').first()
+        if request.method == 'POST' and not closed_reason:
+            try:
+                amount = Decimal(request.POST.get('amount', ''))
+                # Refuse zero, negative amounts and anything smaller than a paisa
+                valid = amount > 0 and amount == round(amount, 2)
+            except InvalidOperation:
+                valid = False
 
-            Pledge.objects.create(
-                backer=backer,
-                campaign=campaign,
-                amount=amount,
-                reward_tier=reward
-            )
-        else:
-            # Equity-based funding calculation
-            equity = float(amount / campaign.goal_amount) * campaign.equity_offered
-            Investment.objects.create(
-                backer=backer,
-                campaign=campaign,
-                amount_invested=amount,
-                equity_percentage=equity
-            )
+            if not valid:
+                error = 'Please enter a valid funding amount.'
+            elif amount > campaign.amount_left:
+                error = f'This campaign can accept only ₹{campaign.amount_left} more.'
+            else:
+                if campaign.funding_type == 'reward':
+                    # Automatically assign reward tier based on amount
+                    reward = campaign.reward_tiers.filter(
+                        amount_required__lte=amount
+                    ).order_by('-amount_required').first()
 
-        # Update total raised amount
-        campaign.amount_raised += amount
-        campaign.save()
+                    Pledge.objects.create(
+                        backer=backer,
+                        campaign=campaign,
+                        amount=amount,
+                        reward_tier=reward
+                    )
+                else:
+                    # Equity-based funding calculation
+                    equity = float(amount / campaign.goal_amount) * campaign.equity_offered
+                    Investment.objects.create(
+                        backer=backer,
+                        campaign=campaign,
+                        amount_invested=amount,
+                        equity_percentage=equity
+                    )
 
-        return redirect('backerinvestments')
+                # Update total raised amount
+                campaign.amount_raised += amount
+                campaign.save(update_fields=['amount_raised'])
+                return redirect('backerinvestments')
 
-    return render(request, 'cfpapp/fundcampaign.html', {'campaign': campaign})
+    return render(request, 'cfpapp/fundcampaign.html', {
+        'campaign': campaign,
+        'closed_reason': closed_reason,
+        'error': error
+    })
 
 @backer_required
 def backerinvestments(request):

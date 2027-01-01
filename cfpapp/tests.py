@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Backer, Campaign, Category, Founder, Pledge, RewardTier
+from .models import Backer, Campaign, Category, Founder, Investment, Pledge, RewardTier
 
 PASSWORD = "Quiet-River-42"
 NEW_PASSWORD = "Brave-Maple-77"
@@ -430,3 +430,129 @@ class ChangePasswordTests(TestCase):
                 with self.subTest(page=page, message=message):
                     self.assertContains(self.change(page, current, new), message)
                     self.assertTrue(User.objects.get(username=email).check_password(PASSWORD))
+
+
+@fast_passwords
+class FundingRulesTests(TestCase):
+    """A campaign takes money only while it is open, and never more than its goal."""
+
+    def setUp(self):
+        self.founder = create_account(Founder, "founder@example.com", "Founder")
+        self.backer = create_account(Backer, "backer@example.com", "Backer")
+        self.client.login(username="backer@example.com", password=PASSWORD)
+
+    def create_campaign(self, **changes):
+        values = {
+            "founder": self.founder,
+            "title": "Test campaign",
+            "description": "Test",
+            "goal_amount": 1000,
+            "deadline": date.today() + timedelta(days=30),
+            "status": "approved",
+        }
+        return Campaign.objects.create(**(values | changes))
+
+    def create_equity_campaign(self, **changes):
+        return self.create_campaign(**({"funding_type": "equity", "equity_offered": 10, "max_backers": 1} | changes))
+
+    def fund(self, campaign, amount):
+        return self.client.post(reverse("fundcampaign", args=[campaign.id]), {"amount": amount})
+
+    def assert_nothing_saved(self, campaign, raised=0):
+        campaign.refresh_from_db()
+        self.assertEqual(campaign.amount_raised, raised)
+        self.assertFalse(Pledge.objects.exists() or Investment.objects.exists())
+
+    def test_closed_campaigns_show_why_and_take_no_money(self):
+        yesterday = date.today() - timedelta(days=1)
+        for changes, raised, reason in (
+            ({"deadline": yesterday}, 0, "deadline has passed"),
+            ({"amount_raised": 1000}, 1000, "has reached its goal"),
+        ):
+            with self.subTest(reason=reason):
+                campaign = self.create_campaign(**changes)
+                details = self.client.get(reverse("backercampaigndetails", args=[campaign.id]))
+                self.assertContains(details, reason)
+                self.assertNotContains(details, "Fund Now")
+                self.assertContains(self.fund(campaign, "100"), reason)
+                self.assert_nothing_saved(campaign, raised)
+
+    def test_unapproved_campaigns_cannot_be_opened_or_funded(self):
+        for status in ("pending", "rejected"):
+            with self.subTest(status=status):
+                campaign = self.create_campaign(status=status)
+                details = self.client.get(reverse("backercampaigndetails", args=[campaign.id]))
+                self.assertEqual(details.status_code, 404)
+                self.assertEqual(self.fund(campaign, "100").status_code, 404)
+                self.assert_nothing_saved(campaign)
+
+    def test_campaign_is_open_on_its_deadline_day(self):
+        campaign = self.create_campaign(deadline=date.today())
+        self.assertContains(self.client.get(reverse("backercampaigndetails", args=[campaign.id])), "Fund Now")
+        self.assertRedirects(self.fund(campaign, "100"), reverse("backerinvestments"))
+
+    def test_payment_cannot_go_past_the_goal(self):
+        campaign = self.create_campaign()
+        self.fund(campaign, "600.50")
+        self.assertContains(self.fund(campaign, "399.51"), "only ₹399.50 more")
+        self.assertRedirects(self.fund(campaign, "399.50"), reverse("backerinvestments"))
+        campaign.refresh_from_db()
+        self.assertEqual(campaign.amount_raised, 1000)
+        self.assertEqual(Pledge.objects.count(), 2)
+
+    def test_bad_amounts_are_refused(self):
+        campaign = self.create_campaign()
+        for amount in ("", "abc", "0", "-5", "0.001", "NaN", "Infinity", "1e999999"):
+            with self.subTest(amount=amount):
+                self.assertContains(self.fund(campaign, amount), "Please enter a valid funding amount.")
+                self.assert_nothing_saved(campaign)
+
+    def test_equity_given_stops_at_the_equity_offered(self):
+        campaign = self.create_equity_campaign()
+        for amount in ("250", "750", "1"):
+            self.fund(campaign, amount)
+        shares = list(Investment.objects.order_by("id").values_list("equity_percentage", flat=True))
+        self.assertEqual(shares, [2.5, 7.5])
+
+    def test_backer_limit_stops_new_backers_only(self):
+        campaign = self.create_equity_campaign()
+        self.fund(campaign, "100")
+
+        create_account(Backer, "second@example.com", "Second")
+        self.client.login(username="second@example.com", password=PASSWORD)
+        self.assertContains(self.fund(campaign, "100"), "maximum number of backers")
+        self.assertEqual(Investment.objects.count(), 1)
+
+        self.client.login(username="backer@example.com", password=PASSWORD)
+        self.assertRedirects(self.fund(campaign, "100"), reverse("backerinvestments"))
+        self.assertEqual(Investment.objects.count(), 2)
+
+    def test_new_campaign_needs_sensible_numbers(self):
+        self.client.login(username="founder@example.com", password=PASSWORD)
+        form = {
+            "title": "New",
+            "description": "Test",
+            "goal_amount": "1000",
+            "equity_offered": "10",
+            "max_backers": "5",
+            "deadline": (date.today() + timedelta(days=30)).isoformat(),
+        }
+        for kind, changes, message in (
+            ("reward", {"goal_amount": "0"}, "Goal amount must be more than 0."),
+            ("equity", {"goal_amount": "-1"}, "Goal amount must be more than 0."),
+            ("equity", {"equity_offered": "0"}, "Equity offered must be"),
+            ("equity", {"equity_offered": "101"}, "Equity offered must be"),
+            ("equity", {"equity_offered": "nan"}, "Equity offered must be"),
+            ("equity", {"max_backers": "0"}, "Max backers must be at least 1."),
+        ):
+            with self.subTest(kind=kind, changes=changes):
+                category = Category.objects.create(name=kind, type=kind)
+                response = self.client.post(reverse(f"{kind}campaign"), form | {"category": category.id} | changes)
+                self.assertContains(response, message)
+                self.assertFalse(Campaign.objects.exists())
+
+        for kind in ("reward", "equity"):
+            category = Category.objects.create(name=kind, type=kind)
+            response = self.client.post(reverse(f"{kind}campaign"), form | {"category": category.id})
+            self.assertRedirects(response, reverse("foundermycampaigns"))
+        self.assertEqual(Campaign.objects.filter(status="pending").count(), 2)

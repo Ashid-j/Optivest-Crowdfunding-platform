@@ -1,4 +1,7 @@
+from datetime import date
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 #2. For User role profile
@@ -63,6 +66,36 @@ class Campaign(models.Model):
     status=models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     created_at=models.DateTimeField(auto_now_add=True)
     rejection_message = models.TextField(null=True, blank=True)
+
+    def clean(self):
+        """Check the numbers a founder enters. Django's admin pages use this too."""
+        if self.goal_amount is not None and self.goal_amount <= 0:
+            raise ValidationError("Goal amount must be more than 0.")
+        if self.funding_type == 'equity':
+            if not self.equity_offered or not 0 < self.equity_offered <= 100:
+                raise ValidationError("Equity offered must be more than 0% and at most 100%.")
+            if not self.max_backers or self.max_backers < 1:
+                raise ValidationError("Max backers must be at least 1.")
+
+    @property
+    def amount_left(self):
+        """How much more the campaign can accept before it reaches its goal."""
+        return max(self.goal_amount - self.amount_raised, 0)
+
+    def closed_reason(self, backer):
+        """Say why this backer cannot fund the campaign, or return None if they can."""
+        if self.status != 'approved':
+            return "This campaign is not approved for funding."
+        if self.deadline < date.today():
+            return "This campaign's deadline has passed."
+        if self.amount_left <= 0:
+            return "This campaign has reached its goal."
+        if self.funding_type == 'equity' and self.max_backers:
+            # One backer can invest several times, so count people and not payments
+            backer_ids = set(self.investment_set.values_list('backer_id', flat=True))
+            if backer.id not in backer_ids and len(backer_ids) >= self.max_backers:
+                return "This campaign has reached its maximum number of backers."
+        return None
 
 #5. for Reward Tier
 class RewardTier(models.Model):

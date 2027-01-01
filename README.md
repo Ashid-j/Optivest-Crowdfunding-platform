@@ -90,7 +90,6 @@ Use made-up emails and passwords, because this version is for demonstration only
 
 ## In progress
 
-- Funding rules for deadlines, approval and equity limits
 - Campaign editing, founder updates, progress bars and search
 - More automated tests, demo data and screenshots
 

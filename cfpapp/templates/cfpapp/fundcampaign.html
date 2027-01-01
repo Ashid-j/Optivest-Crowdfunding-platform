@@ -15,84 +15,27 @@
     </div>
   </div>
 
+  {% if closed_reason %}
+    <div class="alert alert-warning mt-4">{{ closed_reason }}</div>
+    <a href="{% url 'backercampaigns' %}" class="btn btn-outline-success">Back to campaigns</a>
+  {% else %}
   <!-- Payment Form -->
   <form method="POST" class="mt-4">
     {% csrf_token %}
 
-    <div class="mb-3">
-      <label class="form-label">Enter Amount to Fund</label>
-      <input type="number" name="amount" class="form-control" min="1" required />
-    </div>
+    <div class="alert alert-info">This is a demo payment. No real money is taken, and no payment details are needed.</div>
+
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
 
     <div class="mb-3">
-      <label class="form-label">Select Payment Method</label>
-      <select class="form-select" name="payment_method" required onchange="togglePaymentFields(this.value)">
-        <option value="">-- Select Payment Option --</option>
-        <option value="card">Credit/Debit Card</option>
-        <option value="upi">UPI</option>
-        <option value="netbanking">Net Banking</option>
-      </select>
+      <label for="amount" class="form-label">Enter Amount to Fund (up to ₹{{ campaign.amount_left }})</label>
+      <input type="number" name="amount" id="amount" class="form-control" min="0.01" max="{{ campaign.amount_left }}" step="0.01" required />
     </div>
 
-    <!-- Card Payment -->
-    <div id="card-fields" class="payment-option d-none">
-      <div class="mb-2">
-        <label class="form-label">Card Number</label>
-        <input type="text" class="form-control" maxlength="16" placeholder="XXXX-XXXX-XXXX-XXXX" />
-      </div>
-      <div class="row">
-        <div class="col-md-6 mb-2">
-          <label class="form-label">Expiry Date</label>
-          <input type="text" class="form-control" placeholder="MM/YY" />
-        </div>
-        <div class="col-md-6 mb-2">
-          <label class="form-label">CVV</label>
-          <input type="password" class="form-control" maxlength="3" />
-        </div>
-      </div>
-    </div>
-
-    <!-- UPI -->
-    <div id="upi-fields" class="payment-option d-none">
-      <div class="mb-2">
-        <label class="form-label">UPI ID</label>
-        <input type="text" class="form-control" placeholder="yourname@upi" />
-      </div>
-    </div>
-
-    <!-- Net Banking -->
-    <div id="netbanking-fields" class="payment-option d-none">
-      <div class="mb-2">
-        <label class="form-label">Select Bank</label>
-        <select class="form-select">
-          <option value="">-- Choose Bank --</option>
-          <option>State Bank of India</option>
-          <option>HDFC Bank</option>
-          <option>ICICI Bank</option>
-          <option>Axis Bank</option>
-        </select>
-      </div>
-    </div>
-
-    <button type="submit" class="btn btn-success mt-3">Proceed to Pay</button>
+    <button type="submit" class="btn btn-success mt-3">Fund Campaign</button>
   </form>
-  {% if error %}
-    <div class="alert alert-danger">{{ error }}</div>
   {% endif %}
 </div>
-
-<!-- Script to toggle fields -->
-<script>
-  function togglePaymentFields(method) {
-    document.querySelectorAll('.payment-option').forEach(el => el.classList.add('d-none'));
-
-    if (method === 'card') {
-      document.getElementById('card-fields').classList.remove('d-none');
-    } else if (method === 'upi') {
-      document.getElementById('upi-fields').classList.remove('d-none');
-    } else if (method === 'netbanking') {
-      document.getElementById('netbanking-fields').classList.remove('d-none');
-    }
-  }
-</script>
 {% endblock %}
