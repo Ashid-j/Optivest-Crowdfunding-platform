@@ -1,11 +1,15 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from io import StringIO
 
 from django.contrib.auth import get_user
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .management.commands.seed_demo import PASSWORD as DEMO_PASSWORD
 from .models import Backer, Campaign, Category, Founder, Investment, Pledge, RewardTier, Startup
 
 PASSWORD = "Quiet-River-42"
@@ -861,3 +865,46 @@ class CampaignUpdateTests(TestCase):
                 self.client.force_login(user)
             self.assertRedirects(self.post("News"), reverse("userlogin"))
         self.assertFalse(self.campaign.updates.exists())
+
+
+@override_settings(DEBUG=True, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class SeedDemoTests(TestCase):
+    """The demo data must follow the same rules as real data, and never touch an existing database."""
+
+    def seed(self):
+        out = StringIO()
+        call_command("seed_demo", stdout=out)
+        return out.getvalue()
+
+    def test_every_demo_account_can_log_in(self):
+        self.assertIn(DEMO_PASSWORD, self.seed())
+        self.assertEqual((Founder.objects.count(), Backer.objects.count(), Campaign.objects.count()), (3, 3, 7))
+        for user in User.objects.all():
+            page, home = ("adminlogin", "adminhome") if user.is_staff else ("userlogin", "founderhome")
+            if Backer.objects.filter(user=user).exists():
+                home = "backerhome"
+            with self.subTest(user=user.username):
+                self.client.logout()
+                response = self.client.post(reverse(page), {"email": user.username, "password": DEMO_PASSWORD})
+                self.assertRedirects(response, reverse(home))
+
+    def test_demo_campaigns_follow_the_funding_rules(self):
+        self.seed()
+        for campaign in Campaign.objects.all():
+            with self.subTest(campaign=campaign.title):
+                campaign.full_clean()
+                payments = list(campaign.pledges.values_list("amount", flat=True))
+                payments += campaign.investment_set.values_list("amount_invested", flat=True)
+                self.assertEqual(campaign.amount_raised, sum(payments))
+                self.assertLessEqual(campaign.amount_raised, campaign.goal_amount)
+                self.assertTrue(campaign.status == "approved" or not payments)
+
+    def test_existing_data_or_a_live_site_is_left_alone(self):
+        with override_settings(DEBUG=False), self.assertRaisesMessage(CommandError, "local use only"):
+            self.seed()
+        self.assertFalse(User.objects.exists())
+
+        create_admin("someone")
+        with self.assertRaisesMessage(CommandError, "not empty"):
+            self.seed()
+        self.assertEqual(User.objects.count(), 1)

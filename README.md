@@ -65,12 +65,14 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 
 Open `.env` and paste the printed key straight after `SECRET_KEY=`.
 
-**5. Create the database and an administrator**
+**5. Create the database and add the demo data**
 
 ```bash
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py seed_demo
 ```
+
+`seed_demo` adds made-up accounts, campaigns and payments, so you can try everything straight away.
 
 **6. Start the site**
 
@@ -80,9 +82,21 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000.
 
-### First-time setup
+### Demo logins
 
-A new database is empty, so do this once:
+Every demo account uses the password `Optivest@123`.
+
+| Role | Login | Where |
+|---|---|---|
+| Admin | `admin` | http://127.0.0.1:8000/cfpapp/adminlogin/ |
+| Founder | `founder@example.com`, `founder2@example.com`, `founder3@example.com` | http://127.0.0.1:8000/cfpapp/userlogin/ |
+| Backer | `backer@example.com`, `backer2@example.com`, `backer3@example.com` | http://127.0.0.1:8000/cfpapp/userlogin/ |
+
+The password is public, so these accounts are for your own computer only. `seed_demo` runs only when `DEBUG=True` and the database is empty.
+
+### Start without demo data
+
+In step 5, run `python manage.py createsuperuser` instead of `seed_demo`. Then:
 
 1. Log in at http://127.0.0.1:8000/cfpapp/adminlogin/ with the administrator you just created. The same login also works on Django's own admin pages, at `/admin/`.
 2. Open **Categories**, and add at least one reward category and one equity category.
@@ -92,7 +106,7 @@ Use made-up emails and passwords, because this version is for demonstration only
 
 ## In progress
 
-- More automated tests, demo data and screenshots
+- Screenshots and a live demo
 
 ## Author
 
