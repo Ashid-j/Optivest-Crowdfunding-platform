@@ -153,6 +153,33 @@ class AdminAccessTests(TestCase):
         self.founder.refresh_from_db()
         self.assertEqual(self.founder.status, "Blocked")
 
+    def test_messages_show_once_on_the_next_page(self):
+        self.login_admin()
+        response = self.client.post(reverse("deletecategory", args=[self.category.id]), follow=True)
+        self.assertContains(response, "Category deleted successfully!", count=1)
+        self.assertNotContains(self.client.get(reverse("category")), "Category deleted successfully!")
+
+        self.client.force_login(self.founder.user)
+        response = self.client.post(reverse("deletecampaign", args=[self.campaign.id]), follow=True)
+        self.assertContains(response, "Campaign deleted successfully!", count=1)
+
+        response = self.client.post(
+            reverse("founderchangepassword"), {"currentpassword": "wrong", "newpassword": NEW_PASSWORD}
+        )
+        self.assertContains(response, "Current password is invalid.", count=1)
+
+    def test_category_cannot_be_added_twice(self):
+        self.login_admin()
+        for name, kind, message in (
+            ("tech", "reward", "already exists"),
+            ("Tech", "equity", "added successfully"),
+            ("", "reward", "Please provide valid data."),
+        ):
+            with self.subTest(name=name, kind=kind):
+                response = self.client.post(reverse("category"), {"name": name, "type": kind})
+                self.assertContains(response, message, count=1)
+        self.assertEqual(Category.objects.count(), 2)
+
     def test_approving_a_missing_campaign_says_not_found(self):
         self.login_admin()
         self.assertEqual(self.client.post(reverse("approvecampaign", args=[99999])).status_code, 404)

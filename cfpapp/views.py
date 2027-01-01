@@ -123,23 +123,22 @@ def unblockbacker(request, id):
 
 @admin_required
 def category(request):
-    message = None
-    if request.method == 'POST': 
+    if request.method == 'POST':
         name = request.POST.get('name')
         categorytype = request.POST.get('type')
 
         if name and categorytype in ['reward', 'equity']:
-            # Check if category already exists
-            category = Category.objects.get_or_create(name=name, type=categorytype)
-            if category:
-                message = f"Category '{name}' added successfully!"
+            # Check if category already exists, ignoring capital letters
+            if Category.objects.filter(name__iexact=name, type=categorytype).exists():
+                messages.error(request, f"Category '{name}' already exists.")
             else:
-                message = f"Category '{name}' already exists."
+                Category.objects.create(name=name, type=categorytype)
+                messages.success(request, f"Category '{name}' added successfully!")
         else:
-            message = "Please provide valid data."
+            messages.error(request, "Please provide valid data.")
 
     categories = Category.objects.all().order_by('type', 'name')
-    return render(request, 'cfpapp/category.html', {'message': message,  'categories': categories})
+    return render(request, 'cfpapp/category.html', {'categories': categories})
 
 @admin_required
 def editcategory(request, id):
