@@ -194,6 +194,21 @@ class AdminAccessTests(TestCase):
                 self.assertContains(response, message, count=1)
         self.assertEqual(Category.objects.count(), 2)
 
+    def test_backer_filter_starts_empty(self):
+        Pledge.objects.create(backer=self.backer, campaign=self.campaign, amount=100)
+        for user, page in (
+            (User.objects.get(username="admin@example.com"), "admincontributions"),
+            (self.founder.user, "foundercontributions"),
+        ):
+            with self.subTest(page=page):
+                self.client.force_login(user)
+                response = self.client.get(reverse(page))
+                self.assertContains(response, 'name="backer" value=""')
+                # An empty name box must not hide anything, and a real name must still work
+                for name, found in (("", 1), (" back ", 1), ("nobody", 0)):
+                    response = self.client.get(reverse(page), {"campaign": "all", "backer": name})
+                    self.assertEqual(len(response.context["pledges"]), found)
+
     def test_approving_a_missing_campaign_says_not_found(self):
         self.login_admin()
         self.assertEqual(self.client.post(reverse("approvecampaign", args=[99999])).status_code, 404)

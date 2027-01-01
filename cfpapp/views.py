@@ -220,7 +220,7 @@ def approvecampaign(request, id):
 def admincontributions(request):
     campaigns = Campaign.objects.all()
     selected_campaign_id = request.GET.get('campaign')
-    selected_backer_name = request.GET.get('backer')
+    selected_backer_name = request.GET.get('backer', '').strip()
 
     pledges = Pledge.objects.all().select_related('campaign', 'backer')
     investments = Investment.objects.all().select_related('campaign', 'backer')
@@ -610,7 +610,7 @@ def foundercontributions(request):
     campaigns = Campaign.objects.filter(founder=founder)
 
     selected_campaign_id = request.GET.get('campaign')
-    selected_backer_name = request.GET.get('backer')
+    selected_backer_name = request.GET.get('backer', '').strip()
 
     pledges = Pledge.objects.filter(campaign__in=campaigns).select_related('campaign', 'backer')
     investments = Investment.objects.filter(campaign__in=campaigns).select_related('campaign', 'backer')
